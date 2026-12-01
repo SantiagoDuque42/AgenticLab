@@ -1,0 +1,97 @@
+# miniagent permission policy: what the agent may do, must ask about, or may never do.
+#
+# Loaded from here (miniagent's own folder) or from `--permissions PATH`. Never from
+# the workspace: the agent can edit files there, so it could rewrite its own rules.
+#
+# Every tool call gets one decision: "allow", "ask" or "deny". Several rules and hooks
+# can match one call; the strictest wins (deny > ask > allow). "ask" means a person
+# approves it at the terminal; in an unattended run (`miniagent run`, or `--ask deny`)
+# nobody can, so "ask" becomes "deny".
+#
+# Under this policy there is a floor that no file can loosen: the git write guard and
+# the destructive-command list in agent/tools.py. Rules here can only add to it.
+# See docs/stage-4-permissions-walkthrough.md.
+
+[tools]
+# The decision for each tool when nothing more specific below matches.
+read_file = "allow"
+list_dir = "allow"
+glob = "allow"
+grep = "allow"
+edit_file = "allow"
+write_file = "allow"
+bash = "allow"
+run_tests = "allow"
+# Any tool not listed above (new tools, MCP tools later) needs approval.
+default = "ask"
+
+[files]
+# Paths relative to the workspace root, gitignore-style: a pattern without "/" matches
+# the file name in any folder; a pattern with "/" matches the whole path, and "*" may
+# cross folders. A leading "!" makes an exception. The last matching pattern wins.
+#
+# deny_read: the file never reaches the model. Anything the agent reads is sent to the
+# API, so a secret read is a secret leaked, even with no network in the sandbox.
+deny_read = [
+    ".env",
+    ".env.*",
+    "!.env.example",
+    "!.env.sample",
+    "*.pem",
+    "*.key",
+    "id_rsa*",
+    "id_ed25519*",
+    ".netrc",
+    ".pypirc",
+]
+# deny_write: the agent may not create or change these. ".git" also covers everything
+# inside any .git folder (hooks, config), because a name pattern matches folders too.
+deny_write = [".git"]
+# ask_write: allowed, after a person says yes. CI workflows run with your repo's
+# secrets on every push, so a change there deserves a human look.
+ask_write = [
+    ".github/workflows/*",
+    ".gitlab-ci.yml",
+]
+
+[network]
+# Hosts a command may name in a URL (curl, wget, python -c "...http://...").
+# Subdomains count: "pypi.org" also allows "files.pypi.org". Anything else is denied.
+allowed_hosts = [
+    "localhost",
+    "127.0.0.1",
+    "pypi.org",
+    "files.pythonhosted.org",
+]
+
+# Command rules for `bash`: a Python regex searched in the command line.
+[[bash]]
+pattern = '\b(ssh|scp|sftp|rsync|nc|ncat|netcat|telnet|ftp)\b'
+decision = "deny"
+reason = "raw network and remote-shell tools"
+
+[[bash]]
+pattern = '\b(docker|podman|kubectl)\b'
+decision = "deny"
+reason = "controlling containers from inside the agent's container"
+
+[[bash]]
+pattern = '\b(pip3?|uv\s+pip)\s+install\b|\buv\s+add\b|\bnpm\s+(install|i|add)\b'
+decision = "ask"
+reason = "changes the project's dependencies"
+
+[[bash]]
+pattern = '\bcrontab\b|\bsystemctl\b'
+decision = "deny"
+reason = "scheduling or service control"
+
+# Your own pre-tool hooks: any command, run on this machine before each matching tool
+# call. It gets the call as JSON on stdin: {"tool": ..., "input": {...}, "workspace": ...}.
+# Exit 0 = no objection, exit 2 = deny (stderr is the reason the agent sees), or print
+# {"decision": "allow" | "ask" | "deny", "reason": "..."} on stdout. Anything else
+# (a crash, a timeout) denies: a broken guard fails closed. Example:
+#
+# [[hooks.pre_tool]]
+# command = "python3 my_hooks/no_todo_comments.py"
+# tools = ["edit_file", "write_file"]   # omit for every tool
+# timeout_s = 10

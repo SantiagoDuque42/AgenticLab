@@ -74,6 +74,8 @@ class RunResult(BaseModel):
     peak_context_tokens: int = 0  # largest request the run sent
     clears: int = 0  # times old tool results were cleared
     compactions: int = 0  # times the history was summarized
+    denied_calls: int = 0  # tool calls the permission gate refused
+    approved_calls: int = 0  # calls that needed a person's yes and got it
     wall_time_s: float = 0.0
     summary: str = ""
     transcript_path: Path | None = None

@@ -18,6 +18,8 @@ from typing import Any, Protocol
 import anthropic
 
 from miniagent.agent.context import ContextEvent, ContextManager
+from miniagent.agent.gate import PermissionEvent, ToolGate
+from miniagent.agent.hooks import ToolCall
 from miniagent.agent.pricing import cost_usd
 from miniagent.agent.tools import CommandRunner, ToolOutput, execute_tool, tool_schemas
 from miniagent.agent.types import AgentConfig, RunResult, StopReason
@@ -32,6 +34,7 @@ class MessagesClient(Protocol):
 
 StepCallback = Callable[[int, Any, list[dict[str, Any]]], None]
 ContextCallback = Callable[[int, ContextEvent], None]
+PermissionCallback = Callable[[int, PermissionEvent], None]
 
 
 def run_agent(
@@ -45,6 +48,8 @@ def run_agent(
     on_step: StepCallback | None = None,
     on_context: ContextCallback | None = None,
     sandbox: CommandRunner | None = None,
+    gate: ToolGate | None = None,
+    on_permission: PermissionCallback | None = None,
 ) -> RunResult:
     """Run the agent on one task inside `repo_path` and return what happened.
 
@@ -53,7 +58,12 @@ def run_agent(
 
     With `sandbox`, shell commands and tests run there (a container with `repo_path`
     mounted) instead of on the host. The caller starts and stops it.
+
+    Every tool call passes through `gate` (docs/stage-4-permissions-walkthrough.md).
+    Without one, the default policy applies, unattended: anything that would need a
+    person's approval is denied.
     """
+    gate = gate or ToolGate.from_policy()
     ctx = ContextManager(
         task_prompt,
         config.context,
@@ -104,7 +114,23 @@ def run_agent(
             # Append the assistant turn exactly as returned (all blocks, not just text).
             ctx.record_response(response.content, response.usage)
 
-            tool_results = _run_tool_calls(response.content, repo_path, config, sandbox, ctx)
+            tool_results = _run_tool_calls(response.content, repo_path, config, sandbox, ctx, gate)
+            for event in gate.drain():
+                result.denied_calls += event.decision == "deny"
+                result.approved_calls += event.asked and event.decision == "allow"
+                transcript.write(
+                    {
+                        "event": "permission",
+                        "step": step,
+                        "tool": event.tool,
+                        "input": event.input,
+                        "decision": event.decision,
+                        "asked": event.asked,
+                        "reasons": [vars(v) for v in event.verdicts],
+                    }
+                )
+                if on_permission:
+                    on_permission(step, event)
             transcript.write(
                 {
                     "event": "step",
@@ -209,7 +235,9 @@ def _run_tool_calls(
     config: AgentConfig,
     sandbox: CommandRunner | None = None,
     ctx: ContextManager | None = None,
+    gate: ToolGate | None = None,
 ) -> list[dict[str, Any]]:
+    gate = gate or ToolGate.from_policy()
     results = []
     for block in content:
         if block.type != "tool_use":
@@ -219,15 +247,22 @@ def _run_tool_calls(
             # context manager so compaction can carry them over.
             output = ToolOutput(*ctx.run_notes(block.input))
         else:
-            output = execute_tool(
-                block.name,
-                block.input,
-                repo_path,
-                test_command=config.test_command,
-                test_timeout_s=config.test_timeout_s,
-                share_python_env=config.share_python_env,
-                sandbox=sandbox,
-            )
+            call = ToolCall(block.name, block.input, repo_path, sandboxed=sandbox is not None)
+            verdict = gate.check(call)
+            if not verdict.allowed:
+                # A refusal is an answer, not a crash: the model reads why and adapts.
+                output = ToolOutput(verdict.message, is_error=True)
+            else:
+                output = execute_tool(
+                    block.name,
+                    block.input,
+                    repo_path,
+                    test_command=config.test_command,
+                    test_timeout_s=config.test_timeout_s,
+                    share_python_env=config.share_python_env,
+                    sandbox=sandbox,
+                )
+                output = gate.after(call, output)
         results.append(
             {
                 "type": "tool_result",

@@ -31,8 +31,9 @@ How the loop works and why each piece is built the way it is:
 [docs/milestone-1-walkthrough.md](docs/milestone-1-walkthrough.md), then
 [docs/stage-2-walkthrough.md](docs/stage-2-walkthrough.md). The real-world ML tasks
 (C-MAPSS turbofan RUL: hit a metric target, debug a failed nightly run) are explained
-in [docs/mlops-tasks-walkthrough.md](docs/mlops-tasks-walkthrough.md), and the sandbox
-in [docs/sandbox-walkthrough.md](docs/sandbox-walkthrough.md).
+in [docs/mlops-tasks-walkthrough.md](docs/mlops-tasks-walkthrough.md), the sandbox
+in [docs/sandbox-walkthrough.md](docs/sandbox-walkthrough.md), and permissions and hooks
+in [docs/stage-4-permissions-walkthrough.md](docs/stage-4-permissions-walkthrough.md).
 
 ## Layout
 
@@ -42,6 +43,10 @@ src/miniagent/
     types.py     # AgentConfig, RunResult: the seams the orchestrator reuses
     loop.py      # the agent loop: model call, tool calls, repeat
     tools.py     # tool schemas + implementations
+    permissions.py  # the permission policy: allow / ask / deny rules
+    hooks.py     # pre-tool hooks (paths, network, your scripts), secret redaction
+    gate.py      # every tool call passes here: hooks + policy -> run, ask or refuse
+  permissions.toml  # the default policy (never read from the workspace)
   harness/
     tasks.py     # load tasks, copy a fresh repo per run
     grade.py     # add hidden tests to the final repo and run pytest
@@ -67,6 +72,23 @@ rate. Useful flags (on `run` and `run-repo`): `--clear-at`, `--compact-at`,
 `--server-clear-at`, `--notes`, `--count-tokens api`, `--max-cost 0.25`. If the target
 repo has an `AGENTS.md` or `CLAUDE.md`, it is added to the system prompt. See
 [docs/stage-3-walkthrough.md](docs/stage-3-walkthrough.md).
+
+## Permissions and hooks
+
+Every tool call passes a gate before it runs: rules in `permissions.toml` (allow, ask
+or deny per tool, file pattern and command) plus pre-tool hooks that catch writes
+outside the workspace, URLs to hosts not on the allowlist, and reads of `.env` and key
+files. The strictest answer wins. `run-repo` asks you at the terminal about calls marked
+"ask"; benchmark runs deny them. Secrets in tool output are redacted before the model
+sees them. Git writes are refused by a floor that no policy file can loosen.
+
+```bash
+uv run miniagent check bash "rm -rf ../other-repo"   # dry-run one call, free
+uv run miniagent audit runs/*/*.jsonl               # replay past runs through the policy
+uv run --env-file .env miniagent run-repo ~/code/x "..." --permissions my-policy.toml
+```
+
+See [docs/stage-4-permissions-walkthrough.md](docs/stage-4-permissions-walkthrough.md).
 
 ## Milestones
 
