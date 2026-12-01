@@ -1,0 +1,25 @@
+# Arize Phoenix, self-hosted: a trace viewer for LLM apps. Free, one container,
+# data kept in a Docker volume. See docs/stage-5-evals-walkthrough.md.
+#
+#   docker compose -f docker/observability/compose.yaml up -d
+#   open http://localhost:6006
+#   uv run miniagent export-traces runs/evals/*/*.jsonl
+#   docker compose -f docker/observability/compose.yaml down    # stop (data kept)
+#
+# Ports are bound to 127.0.0.1 only: traces contain prompts and code, so they are
+# not served to your network.
+services:
+  phoenix:
+    # `latest` to start; pin a version tag once you rely on it, like any dependency.
+    image: arizephoenix/phoenix:latest
+    ports:
+      - "127.0.0.1:6006:6006"  # web UI and OTLP over HTTP (/v1/traces)
+      - "127.0.0.1:4317:4317"  # OTLP over gRPC (not used by miniagent)
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+    volumes:
+      - phoenix-data:/mnt/data
+    restart: unless-stopped
+
+volumes:
+  phoenix-data:

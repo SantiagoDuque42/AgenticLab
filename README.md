@@ -32,8 +32,9 @@ How the loop works and why each piece is built the way it is:
 [docs/stage-2-walkthrough.md](docs/stage-2-walkthrough.md). The real-world ML tasks
 (C-MAPSS turbofan RUL: hit a metric target, debug a failed nightly run) are explained
 in [docs/mlops-tasks-walkthrough.md](docs/mlops-tasks-walkthrough.md), the sandbox
-in [docs/sandbox-walkthrough.md](docs/sandbox-walkthrough.md), and permissions and hooks
-in [docs/stage-4-permissions-walkthrough.md](docs/stage-4-permissions-walkthrough.md).
+in [docs/sandbox-walkthrough.md](docs/sandbox-walkthrough.md), permissions and hooks
+in [docs/stage-4-permissions-walkthrough.md](docs/stage-4-permissions-walkthrough.md), and
+evals and tracing in [docs/stage-5-evals-walkthrough.md](docs/stage-5-evals-walkthrough.md).
 
 ## Layout
 
@@ -47,14 +48,23 @@ src/miniagent/
     hooks.py     # pre-tool hooks (paths, network, your scripts), secret redaction
     gate.py      # every tool call passes here: hooks + policy -> run, ask or refuse
   permissions.toml  # the default policy (never read from the workspace)
+    fake.py      # scripted fake model: free tests and `eval --dry-run`
   harness/
     tasks.py     # load tasks, copy a fresh repo per run
     grade.py     # add hidden tests to the final repo and run pytest
     metrics.py   # record_metric(): numbers like test RMSE, reported by hidden tests
+    runner.py    # eval runner: tasks x repeats, in parallel, graded, cost-capped
+    store.py     # SQLite results store (runs/results.db)
+    report.py    # pass rate + 95% interval, pass@k, pass^k, cost per pass, compare
+  observability/
+    traces.py    # transcript -> OpenTelemetry trace (Phoenix); text timeline
   workspace.py   # run-repo workspaces: copy + baseline, changes.patch
   sandbox.py     # Docker sandbox: one container per run, only the workspace mounted
-  cli.py         # `miniagent tasks | run | run-repo | grade`
+  cli.py         # `miniagent tasks | run | run-repo | grade | check | audit`
+  cli_eval.py    # `miniagent eval | report | history | compare | trace | export-traces`
 docker/Dockerfile  # the sandbox image (python, numpy, pytest, uv, read-only git)
+docker/observability/compose.yaml  # self-hosted Arize Phoenix for traces
+evals/baselines/   # what the `run-bench` CI gate compares a PR against
 tasks/<id>/
   task.yaml      # prompt, limits, tags
   repo/          # starting code
@@ -89,6 +99,27 @@ uv run --env-file .env miniagent run-repo ~/code/x "..." --permissions my-policy
 ```
 
 See [docs/stage-4-permissions-walkthrough.md](docs/stage-4-permissions-walkthrough.md).
+
+## Evals and observability
+
+`miniagent eval` runs tasks several times each (agents aren't deterministic), in
+parallel, one container per run, and stores every graded run in `runs/results.db`
+with the git commit and a config hash. Reports show pass rate with a 95% interval,
+pass@k and pass^k, cost per solved task and failure types. Every run's transcript can
+be exported as an OpenTelemetry trace to a self-hosted Phoenix.
+
+```bash
+uv run miniagent eval --dry-run --tags smoke          # free: fake model, checks the plumbing
+uv run --env-file .env miniagent eval --tags smoke --repeats 3 --model claude-haiku-5-5 --label baseline
+uv run miniagent report --failures                    # free from here on
+uv run miniagent history
+uv run miniagent compare <base id> latest
+uv run miniagent trace runs/evals/<id>/<task>-r0.jsonl
+docker compose -f docker/observability/compose.yaml up -d && uv run miniagent export-traces runs/evals/*/*.jsonl
+```
+
+Label a PR `run-bench` to run the smoke set in CI against `evals/baselines/smoke.json`.
+See [docs/stage-5-evals-walkthrough.md](docs/stage-5-evals-walkthrough.md).
 
 ## Milestones
 

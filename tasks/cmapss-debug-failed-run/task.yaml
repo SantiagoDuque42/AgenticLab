@@ -8,6 +8,6 @@ prompt: |
   before you finish.
 max_steps: 40
 timeout_s: 900
-tags: [mlops, debugging, root-cause, multi-file, cmapss]
+tags: [mlops, debugging, root-cause, multi-file, cmapss, smoke]
 shared:
   data/train_FD001.txt.gz: cmapss/train_FD001.txt.gz

@@ -50,6 +50,7 @@ def run_agent(
     sandbox: CommandRunner | None = None,
     gate: ToolGate | None = None,
     on_permission: PermissionCallback | None = None,
+    should_stop: Callable[[], bool] | None = None,
 ) -> RunResult:
     """Run the agent on one task inside `repo_path` and return what happened.
 
@@ -62,6 +63,9 @@ def run_agent(
     Every tool call passes through `gate` (docs/stage-4-permissions-walkthrough.md).
     Without one, the default policy applies, unattended: anything that would need a
     person's approval is denied.
+
+    `should_stop` is checked before every step: the eval runner uses it to end runs
+    in worker threads cleanly on Ctrl+C (a signal only reaches the main thread).
     """
     gate = gate or ToolGate.from_policy()
     ctx = ContextManager(
@@ -80,12 +84,23 @@ def run_agent(
     )
     started = time.monotonic()
     transcript = _Transcript(transcript_path)
-    transcript.write({"event": "start", "task_id": task_id, "config": config.model_dump()})
+    transcript.write(
+        {
+            "event": "start",
+            "task_id": task_id,
+            "prompt": task_prompt,
+            "config": config.model_dump(),
+        }
+    )
 
     try:
         # Created inside the try: a missing API key surfaces as a clean ERROR result.
         client = client or anthropic.Anthropic()
         for step in range(1, config.max_steps + 1):
+            if should_stop and should_stop():
+                result.stop_reason = StopReason.INTERRUPTED
+                result.summary = "stopped by the harness"
+                break
             if time.monotonic() - started > config.timeout_s:
                 result.stop_reason = StopReason.TIMEOUT
                 break
@@ -107,14 +122,22 @@ def run_agent(
             ctx.extra_usage.clear()
             estimated = ctx.estimated_tokens
 
+            # Wall-clock timings go in the transcript so traces can be rebuilt from it
+            # later (miniagent/observability/traces.py): the transcript is the record,
+            # a trace backend is just one way to look at it.
+            step_started = time.time()
             response = _create(client, _request(config, ctx))
+            model_s = time.time() - step_started
             result.steps = step
             _add_usage(result, response.usage, config.model)
 
             # Append the assistant turn exactly as returned (all blocks, not just text).
             ctx.record_response(response.content, response.usage)
 
-            tool_results = _run_tool_calls(response.content, repo_path, config, sandbox, ctx, gate)
+            tool_durations: list[float] = []
+            tool_results = _run_tool_calls(
+                response.content, repo_path, config, sandbox, ctx, gate, tool_durations
+            )
             for event in gate.drain():
                 result.denied_calls += event.decision == "deny"
                 result.approved_calls += event.asked and event.decision == "allow"
@@ -144,6 +167,11 @@ def run_agent(
                     "context_estimate": estimated,
                     "context_actual": _request_size(response.usage),
                     "server_edits": _server_edits(response),
+                    "started_at": step_started,
+                    "model_s": round(model_s, 3),
+                    # One per tool_results entry, same order. Kept out of tool_results
+                    # because those dicts are sent to the API as they are.
+                    "tool_durations_s": tool_durations,
                 }
             )
             if on_step:
@@ -236,12 +264,14 @@ def _run_tool_calls(
     sandbox: CommandRunner | None = None,
     ctx: ContextManager | None = None,
     gate: ToolGate | None = None,
+    durations: list[float] | None = None,
 ) -> list[dict[str, Any]]:
     gate = gate or ToolGate.from_policy()
     results = []
     for block in content:
         if block.type != "tool_use":
             continue
+        started = time.time()
         if block.name == "notes" and ctx is not None and ctx.config.notes:
             # Notes are harness state, not a file in the repo: they live in the
             # context manager so compaction can carry them over.
@@ -271,6 +301,8 @@ def _run_tool_calls(
                 "is_error": output.is_error,
             }
         )
+        if durations is not None:
+            durations.append(round(time.time() - started, 3))
     return results
 
 
@@ -305,7 +337,12 @@ class _Transcript:
             path.write_text("")
 
     def write(self, record: dict[str, Any]) -> None:
-        if not self.path:
-            return
-        with self.path.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(record, default=str) + "\n")
+        if self.path:
+            append_record(self.path, record)
+
+
+def append_record(path: Path, record: dict[str, Any]) -> None:
+    """Add one event to a transcript, stamped with the wall-clock time (`ts`, Unix
+    seconds). The harness uses it too, to add the grade after a run ends."""
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"ts": round(time.time(), 3), **record}, default=str) + "\n")

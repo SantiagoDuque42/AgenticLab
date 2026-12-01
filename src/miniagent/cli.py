@@ -518,5 +518,10 @@ def _print_step(step: int, response: Any, tool_results: list[dict[str, Any]]) ->
             console.print(f"  [{style}]-> {first}[/{style}]")
 
 
+# Stage 5: eval, report, history, compare, trace, export-traces (cli_eval.py).
+from miniagent.cli_eval import register  # noqa: E402
+
+register(app)
+
 if __name__ == "__main__":
     app()
