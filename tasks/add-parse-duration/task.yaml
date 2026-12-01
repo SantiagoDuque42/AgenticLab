@@ -6,4 +6,4 @@ prompt: |
   string, "1x", "30m1h" or "-5s", must raise ValueError. Add tests for it.
 max_steps: 20
 timeout_s: 300
-tags: [one-file, feature]
+tags: [one-file, feature, smoke]

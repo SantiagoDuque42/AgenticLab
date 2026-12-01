@@ -6,4 +6,4 @@ prompt: |
   tests before you finish.
 max_steps: 20
 timeout_s: 300
-tags: [multi-file, refactor, needs-search]
+tags: [multi-file, refactor, needs-search, smoke]

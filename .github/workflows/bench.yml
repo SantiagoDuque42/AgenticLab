@@ -1,0 +1,56 @@
+# Smoke benchmark: runs the agent for real (costs money), so only on demand.
+#
+# Add the `run-bench` label to a PR to run it once; remove and re-add the label to run
+# it again. It does NOT rerun on every push, to keep spend predictable: one run is
+# 5 tasks x 1 repeat on Haiku, about $0.02 to $0.05, hard-capped at $0.50.
+#
+# Needs the repository secret ANTHROPIC_API_KEY (Settings > Secrets and variables >
+# Actions). Secrets are never given to PRs from forks, so those can't spend your key.
+name: bench
+
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-bench'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      MINIAGENT_MODEL: claude-haiku-5-5
+      COLUMNS: "160"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync
+      - name: Run the smoke set
+        run: |
+          uv run miniagent eval --tags smoke --repeats 1 --parallel 3 \
+            --label "ci-${{ github.event.pull_request.number || 'manual' }}" \
+            --max-total-cost 0.50 | tee eval.txt
+      - name: Compare with the baseline
+        run: |
+          if [ -f evals/baselines/smoke.json ]; then
+            uv run miniagent compare evals/baselines/smoke.json latest \
+              --tolerance 0.2 --fail-on-regression | tee compare.txt
+          else
+            echo "No evals/baselines/smoke.json yet: nothing to compare against." | tee compare.txt
+          fi
+      - name: Job summary
+        if: always()
+        run: |
+          { echo '```'; cat eval.txt compare.txt 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-runs
+          path: |
+            runs/results.db
+            runs/evals/
+          retention-days: 14
