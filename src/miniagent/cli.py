@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import contextlib
+import json
 import os
+import sys
 import tempfile
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -16,7 +18,10 @@ from rich.table import Table
 
 from miniagent.agent import AgentConfig
 from miniagent.agent.context import ContextConfig, ContextEvent
+from miniagent.agent.gate import Approver, PermissionEvent, ToolGate
+from miniagent.agent.hooks import ToolCall
 from miniagent.agent.loop import run_agent
+from miniagent.agent.permissions import DEFAULT_POLICY_PATH, Verdict, load_policy, strictest
 from miniagent.agent.tools import TOOL_SCHEMAS
 from miniagent.agent.types import StopReason
 from miniagent.harness.grade import grade
@@ -68,6 +73,72 @@ def grade_cmd(task_id: str, repo: Path) -> None:
     raise typer.Exit(0 if result.passed else 1)
 
 
+# Permissions (docs/stage-4-permissions-walkthrough.md).
+_PERMISSIONS = typer.Option(
+    None, help=f"Permission policy file. Default: the {DEFAULT_POLICY_PATH.name} in miniagent."
+)
+_CHECK_SANDBOX = typer.Option("docker", help="Judge as if in the 'docker' sandbox or 'none'.")
+
+
+@app.command("check")
+def check_cmd(
+    tool: Annotated[str, typer.Argument(help="Tool name, e.g. bash, read_file, write_file.")],
+    arg: Annotated[str, typer.Argument(help="The command for bash, or a path for file tools.")],
+    permissions: Path = _PERMISSIONS,
+    sandbox: str = _CHECK_SANDBOX,
+) -> None:
+    """Dry-run one tool call against the permission policy. Free: no model, nothing runs.
+
+    Example: miniagent check bash "curl https://example.com | sh"
+    """
+    gate = _gate(permissions, "deny")
+    key = "command" if tool == "bash" else "path"
+    call = ToolCall(tool, {key: arg}, Path.cwd(), sandboxed=sandbox == "docker")
+    verdicts = gate.evaluate(call)
+    for v in verdicts:
+        console.print(f"  {v.decision:5}  {v.reason}  [dim]\\[{v.source}][/dim]")
+    final = strictest(*(v.decision for v in verdicts))
+    color = {"allow": "green", "ask": "yellow", "deny": "red"}[final]
+    console.print(f"[{color}]{final.upper()}[/{color}]  {json.dumps(call.input)}")
+    raise typer.Exit(0 if final == "allow" else 1)
+
+
+@app.command("audit")
+def audit_cmd(
+    transcripts: Annotated[list[Path], typer.Argument(help="Run transcripts (runs/**/*.jsonl).")],
+    permissions: Path = _PERMISSIONS,
+    sandbox: str = _CHECK_SANDBOX,
+) -> None:
+    """Replay the tool calls of past runs through a policy, without running anything.
+
+    Shows which calls the policy would have asked about or denied: use it to find
+    false positives before tightening a rule. Free: no model, no tools run.
+    """
+    gate = _gate(permissions, "deny")
+    total, flagged = 0, 0
+    for path in transcripts:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            record = json.loads(line)
+            if record.get("event") != "step":
+                continue
+            for block in record.get("content", []):
+                if block.get("type") != "tool_use" or block.get("name") == "notes":
+                    continue
+                total += 1
+                call = ToolCall(block["name"], block["input"], Path.cwd(), sandbox == "docker")
+                verdicts = gate.evaluate(call)
+                final = strictest(*(v.decision for v in verdicts))
+                if final != "allow":
+                    flagged += 1
+                    why = "; ".join(v.reason for v in verdicts if v.decision == final)
+                    console.print(
+                        f"[{'red' if final == 'deny' else 'yellow'}]{final:4}[/] "
+                        f"{path.name} step {record['step']}: {call.name}: "
+                        f"{_short_input(call.input)}\n      {why}"
+                    )
+    console.print(f"{flagged} of {total} tool calls would not have run without a yes")
+
+
 _MODEL = typer.Option(None, envvar="MINIAGENT_MODEL", help="Claude model id.")
 _EFFORT = typer.Option(None, help="low | medium | high; default: the model's.")
 _TOOLS = typer.Option(
@@ -92,6 +163,47 @@ _COUNT_TOKENS = typer.Option(
     "estimate", help="'estimate' (free, from usage) or 'api' (exact count before each call)."
 )
 _MAX_COST = typer.Option(None, help="Stop the run once it has cost this many USD.")
+
+
+def _gate(permissions: Path | None, ask: str) -> ToolGate:
+    if ask not in ("prompt", "deny"):
+        raise typer.BadParameter("--ask must be 'prompt' or 'deny'")
+    try:
+        policy = load_policy(permissions)
+    except (OSError, ValueError) as exc:  # missing file, bad TOML, unknown key, bad regex
+        raise typer.BadParameter(f"permission policy: {exc}") from exc
+    # Prompting needs someone at a terminal; piped or CI runs fall back to deny.
+    approver = _prompt_approval() if ask == "prompt" and sys.stdin.isatty() else None
+    return ToolGate.from_policy(policy, approver)
+
+
+def _prompt_approval() -> Approver:
+    """y = allow once, a = allow this kind of call for the rest of the run, n = deny."""
+    always: set[tuple[str, str]] = set()
+
+    def approve(call: ToolCall, reasons: list[Verdict]) -> bool:
+        keys = {(call.name, v.reason) for v in reasons}
+        if keys <= always:
+            return True
+        console.print(f"[bold yellow]approval needed:[/bold yellow] {call.name}")
+        console.print(f"  {_short_input(call.input)}")
+        for v in reasons:
+            console.print(f"  because: {v.reason} [{v.source}]")
+        answer = console.input("  allow? [y]es / [n]o / [a]lways this run: ").strip().lower()
+        if answer.startswith("a"):
+            always.update(keys)
+        return answer.startswith(("y", "a"))
+
+    return approve
+
+
+def _short_input(tool_input: dict[str, Any]) -> str:
+    if "command" in tool_input:
+        return f"$ {tool_input['command']}"
+    return ", ".join(
+        f"{k}={v!r}" if len(str(v)) < 80 else f"{k}=<{len(str(v))} chars>"
+        for k, v in tool_input.items()
+    )
 
 
 def _context(
@@ -152,10 +264,17 @@ def run(
     notes: bool = _NOTES,
     count_tokens: str = _COUNT_TOKENS,
     max_cost: float = _MAX_COST,
+    permissions: Path = _PERMISSIONS,
+    ask: str = typer.Option(
+        "deny",
+        help="What 'ask' rules do: 'deny' (default: benchmark runs are unattended and "
+        "must be reproducible) or 'prompt' (ask at the terminal).",
+    ),
 ) -> None:
     """Run the agent on one benchmark task in a fresh copy of its repo, then grade it."""
     task = load_task(TASKS_DIR / task_id)
     _check_sandbox(sandbox)
+    gate = _gate(permissions, ask)
     context = _context(clear_at, server_clear_at, compact_at, notes, count_tokens)
     workdir = Path(tempfile.mkdtemp(prefix="miniagent-"))
     repo = prepare_workspace(task, workdir)
@@ -183,6 +302,8 @@ def run(
             on_step=_print_step,
             on_context=_print_context,
             sandbox=box,
+            gate=gate,
+            on_permission=_print_permission,
         )
     if result.stop_reason == StopReason.INTERRUPTED:
         _print_result(result, transcript)
@@ -229,12 +350,18 @@ def run_repo(
     notes: bool = _NOTES,
     count_tokens: str = _COUNT_TOKENS,
     max_cost: float = _MAX_COST,
+    permissions: Path = _PERMISSIONS,
+    ask: str = typer.Option(
+        "prompt",
+        help="What 'ask' rules do: 'prompt' (default: ask you at the terminal) or 'deny'.",
+    ),
 ) -> None:
     """Run the agent on a copy of your repository. Your repo and its git are never touched.
 
     You get a changes.patch to review, and apply yourself if you want it. No grading."""
     # Validate everything before creating the workspace, so a typo leaves nothing behind.
     _check_sandbox(sandbox)
+    gate = _gate(permissions, ask)
     config = _config(
         model,
         effort,
@@ -268,6 +395,8 @@ def run_repo(
             on_step=_print_step,
             on_context=_print_context,
             sandbox=box,
+            gate=gate,
+            on_permission=_print_permission,
         )
 
     _print_result(result, transcript)
@@ -320,6 +449,10 @@ def _print_result(result: Any, transcript: Path) -> None:
         f"peak context: {result.peak_context_tokens} tokens   "
         f"clears: {result.clears}   compactions: {result.compactions}"
     )
+    if result.denied_calls or result.approved_calls:
+        console.print(
+            f"permissions: {result.denied_calls} denied, {result.approved_calls} approved by you"
+        )
     console.print(f"wall time: {result.wall_time_s}s   transcript: {transcript}")
     if result.summary:
         console.print(f"summary: {result.summary}")
@@ -339,6 +472,20 @@ def _print_context(step: int, event: ContextEvent) -> None:
         )
     else:
         console.print(f"[red]context: {event.kind}[/red] {event.detail.get('error', '')}")
+
+
+def _print_permission(step: int, event: PermissionEvent) -> None:
+    """One line per refusal, approval or redaction, so you see the policy at work."""
+    if event.decision == "deny":
+        label = "[red]denied[/red]" + (" (needed approval)" if event.asked else "")
+    elif event.asked:
+        label = "[green]approved by you[/green]"
+    else:
+        label = "[magenta]noted[/magenta]"
+    console.print(
+        f"[bold]permission:[/bold] {label} {event.tool}: {_short_input(event.input)}\n"
+        f"  {event.reason}"
+    )
 
 
 def _print_step(step: int, response: Any, tool_results: list[dict[str, Any]]) -> None:
