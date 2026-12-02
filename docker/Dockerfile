@@ -9,9 +9,10 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends git ripgrep \
  && rm -rf /var/lib/apt/lists/*
 
-# What benchmark tasks import, plus uv so `run-repo` can run a project's own
-# `uv run pytest`. Keep in step with the `tasks` group in pyproject.toml.
-RUN pip install --no-cache-dir "numpy>=2.0" "pytest>=8.2" uv
+# What benchmark tasks import (numpy, and progpy, which pulls in scipy, pandas and
+# matplotlib), plus uv so `run-repo` can run a project's own `uv run pytest`.
+# Keep in step with the `tasks` group in pyproject.toml.
+RUN pip install --no-cache-dir "numpy>=2.0" "pytest>=8.2" "progpy>=1.9,<2" uv
 
 # Same read-only git shim as outside the sandbox, ahead of the real git on PATH.
 COPY git-readonly /usr/local/bin/git

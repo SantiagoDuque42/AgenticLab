@@ -62,7 +62,7 @@ src/miniagent/
   sandbox.py     # Docker sandbox: one container per run, only the workspace mounted
   cli.py         # `miniagent tasks | run | run-repo | grade | check | audit`
   cli_eval.py    # `miniagent eval | report | history | compare | trace | export-traces`
-docker/Dockerfile  # the sandbox image (python, numpy, pytest, uv, read-only git)
+docker/Dockerfile  # the sandbox image (python, numpy, progpy, pytest, uv, read-only git)
 docker/observability/compose.yaml  # self-hosted Arize Phoenix for traces
 evals/baselines/   # what the `run-bench` CI gate compares a PR against
 tasks/<id>/

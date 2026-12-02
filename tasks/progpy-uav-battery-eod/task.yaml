@@ -1,0 +1,15 @@
+prompt: |
+  The ground station's end-of-discharge (EOD) predictions for our UAV battery
+  packs are badly off: on flights that have landed, `python -m batt.evaluate`
+  shows a mean absolute error of about 850 s, always too optimistic, and
+  operators have stopped trusting the low-battery warnings. Make `predict_eod`
+  accurate for flights in progress: we will judge it on live flights by mean
+  absolute error, and need 60 s or better. Each prediction must take under 10 s
+  on a laptop, since it reruns as telemetry arrives. Read README.md and
+  docs/battery-ageing.md first. Keep `predict_eod`'s signature and the data
+  format. ProgPy, numpy and scipy are installed; there is no network. Keep a
+  short note of what you tried and what it scored, and run the tests before you
+  finish.
+max_steps: 50
+timeout_s: 1500
+tags: [progpy, mlops, experiment-loop, metric-target, system-identification]

@@ -1,0 +1,147 @@
+[
+ {
+  "phase": "preflight",
+  "duration_s": 30,
+  "current_a": 0.2
+ },
+ {
+  "phase": "takeoff",
+  "duration_s": 60,
+  "current_a": 4.36
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 422,
+  "current_a": 2.04
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 206,
+  "current_a": 1.98
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 487,
+  "current_a": 2.98
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 221,
+  "current_a": 2.39
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 150,
+  "current_a": 2.9
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 579,
+  "current_a": 2.12
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 546,
+  "current_a": 3.11
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 154,
+  "current_a": 2.19
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 306,
+  "current_a": 2.97
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 141,
+  "current_a": 2.27
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 161,
+  "current_a": 1.95
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 464,
+  "current_a": 2.28
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 230,
+  "current_a": 2.79
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 505,
+  "current_a": 2.41
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 452,
+  "current_a": 2.74
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 168,
+  "current_a": 2.55
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 195,
+  "current_a": 1.93
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 312,
+  "current_a": 2.61
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 131,
+  "current_a": 3.74
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 377,
+  "current_a": 2.11
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 372,
+  "current_a": 2.47
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 513,
+  "current_a": 3.66
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 582,
+  "current_a": 2.47
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 365,
+  "current_a": 3.19
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 438,
+  "current_a": 2.26
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 277,
+  "current_a": 2.6
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 384,
+  "current_a": 2.37
+ }
+]
