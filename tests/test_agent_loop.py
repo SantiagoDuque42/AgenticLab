@@ -233,3 +233,34 @@ def test_default_prompt_matches_the_tool_set():
     assert "using edit_file for existing files. Run the tests after each change." in (
         default.resolved_system_prompt
     )
+
+
+def test_budget_warning_is_sent_once_when_little_is_left(tmp_path: Path):
+    """The model can't see the clock or step counter; near the end it is told, once,
+    to put its best version in the repo (fleet-x3 eval: a run timed out with a
+    working prototype only in /tmp)."""
+    task, repo = _toy_repo(tmp_path)
+    client = FakeClient([_tool_call(f"t{i}", "run_tests", {}) for i in range(8)])
+    transcript = tmp_path / "run.jsonl"
+
+    run_agent(
+        task.id, task.prompt, repo, AgentConfig(model="fake", max_steps=8),
+        client=client, transcript_path=transcript,
+    )  # fmt: skip
+
+    def warnings_in(request):
+        return [
+            block["text"]
+            for message in request["messages"]
+            if message["role"] == "user" and isinstance(message["content"], list)
+            for block in message["content"]
+            if block.get("type") == "text" and "Budget" in block["text"]
+        ]
+
+    # 8 steps: a quarter left (2 steps) after step 6, so request 7 is the first to carry it.
+    assert warnings_in(client.messages.requests[5]) == []
+    assert len(warnings_in(client.messages.requests[6])) == 1
+    assert len(warnings_in(client.messages.requests[7])) == 1  # not repeated
+    assert "only the files in the repo are graded" in warnings_in(client.messages.requests[7])[0]
+    events = [json.loads(line)["event"] for line in transcript.read_text().splitlines()]
+    assert events.count("budget_warning") == 1
