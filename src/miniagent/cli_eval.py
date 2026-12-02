@@ -453,7 +453,7 @@ def _print_efficiency(cmp: Comparison) -> None:
             m.name,
             fmt.format(m.base_mean),
             fmt.format(m.cand_mean),
-            f"{m.delta:+.0%}" if m.base_mean else fmt.format(m.delta),
+            f"{m.relative:+.0%}" if m.relative is not None else fmt.format(m.delta),
             f"{fmt.format(lo)} to {fmt.format(hi)}",
             "[bold]clear[/bold]" if m.clear else "[dim]may be noise[/dim]",
         )

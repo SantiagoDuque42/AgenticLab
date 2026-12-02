@@ -242,6 +242,7 @@ def test_compare_reports_per_run_efficiency_when_pass_rates_tie():
     by_name = {m.name: m for m in cmp.efficiency}
     assert by_name["cost (USD)"].clear and by_name["cost (USD)"].delta > 0
     assert by_name["output tokens"].delta == pytest.approx(200)
+    assert by_name["output tokens"].relative == pytest.approx(2.0)  # +200%, not +20000%
     assert not by_name["steps"].clear  # identical on both sides
 
 
