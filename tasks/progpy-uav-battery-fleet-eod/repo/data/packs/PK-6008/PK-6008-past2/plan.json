@@ -1,0 +1,137 @@
+[
+ {
+  "phase": "preflight",
+  "duration_s": 30,
+  "current_a": 0.2
+ },
+ {
+  "phase": "takeoff",
+  "duration_s": 60,
+  "current_a": 4.29
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 235,
+  "current_a": 2.74
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 439,
+  "current_a": 2.48
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 156,
+  "current_a": 3.29
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 169,
+  "current_a": 2.45
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 450,
+  "current_a": 2.25
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 447,
+  "current_a": 2.67
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 209,
+  "current_a": 2.31
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 495,
+  "current_a": 2.69
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 386,
+  "current_a": 2.26
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 298,
+  "current_a": 2.31
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 591,
+  "current_a": 1.9
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 294,
+  "current_a": 2.14
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 319,
+  "current_a": 3.75
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 289,
+  "current_a": 2.84
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 388,
+  "current_a": 1.87
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 491,
+  "current_a": 2.64
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 177,
+  "current_a": 3.96
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 331,
+  "current_a": 3.83
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 492,
+  "current_a": 2.59
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 382,
+  "current_a": 3.69
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 540,
+  "current_a": 1.99
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 297,
+  "current_a": 2.37
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 548,
+  "current_a": 3.72
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 253,
+  "current_a": 2.61
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 579,
+  "current_a": 2.64
+ }
+]

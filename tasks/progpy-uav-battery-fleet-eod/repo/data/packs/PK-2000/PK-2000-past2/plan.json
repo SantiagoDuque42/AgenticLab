@@ -1,0 +1,137 @@
+[
+ {
+  "phase": "preflight",
+  "duration_s": 30,
+  "current_a": 0.2
+ },
+ {
+  "phase": "takeoff",
+  "duration_s": 60,
+  "current_a": 3.56
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 174,
+  "current_a": 2.17
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 544,
+  "current_a": 3.26
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 555,
+  "current_a": 3.47
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 195,
+  "current_a": 3.63
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 216,
+  "current_a": 2.69
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 207,
+  "current_a": 1.93
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 358,
+  "current_a": 3.23
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 391,
+  "current_a": 1.9
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 180,
+  "current_a": 3.05
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 266,
+  "current_a": 1.94
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 396,
+  "current_a": 2.65
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 280,
+  "current_a": 1.83
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 546,
+  "current_a": 3.06
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 580,
+  "current_a": 1.9
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 507,
+  "current_a": 1.97
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 190,
+  "current_a": 2.88
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 564,
+  "current_a": 2.88
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 505,
+  "current_a": 1.85
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 301,
+  "current_a": 2.55
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 523,
+  "current_a": 2.1
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 249,
+  "current_a": 4.0
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 537,
+  "current_a": 2.47
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 166,
+  "current_a": 1.86
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 439,
+  "current_a": 2.5
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 322,
+  "current_a": 2.67
+ }
+]

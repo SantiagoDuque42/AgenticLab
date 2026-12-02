@@ -23,6 +23,25 @@ permissions, git rules), `infra` (CI, Docker, packaging).
 
 ## 2026-12-02
 
+ProgPy rerun after PR #15 (`20261202T120101Z-progpy-x3`, Haiku): 6/6 passed.
+`progpy-ema-model` 3/3 (no refusals this time, all with the right units);
+`progpy-uav-battery-eod` 3/3 at MAE 21 to 23 s, better than the reference (30 s).
+
+- **task: new `progpy-uav-battery-fleet-eod` (tag `hard`), a harder version of the
+  battery task.** Live telemetry now stops 1 to 3 minutes after power-on, when
+  operators decide whether to continue the mission. That's too early to identify
+  ageing from the flight alone: the easy task's approach (fit capacity, resistance
+  and launch charge on the flight) gets 0/12 hidden flights within 60 s. Each pack
+  has two earlier full flights in a fleet database (`data/packs/`), and packs age
+  slightly per flight. The reference fits ageing on the history, extrapolates one
+  flight of drift and fits only the launch charge live: 12/12. Bar: 10 of 12 within
+  60 s, under 10 s per prediction. The bar counts flights within 60 s instead of
+  using the mean because, with a low launch charge, a climb can pull the voltage
+  under 3.0 V briefly, so end of discharge jumps ~500 s across a 1 % change in
+  charge. Why: Haiku passed the original battery task 4/4 across two evals and beat
+  the reference, so it no longer separates models. The original stays as a cheap
+  regression check. Comparability: new task, no earlier results. (PR #16)
+
 ProgPy 3-repeat eval (`20261202T082720Z-progpy-x3`, Haiku; `progpy-ema-model` 1/3):
 
 - **safety: in the Docker sandbox, a shell write whose directory the path guard

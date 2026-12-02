@@ -1,0 +1,137 @@
+[
+ {
+  "phase": "preflight",
+  "duration_s": 30,
+  "current_a": 0.2
+ },
+ {
+  "phase": "takeoff",
+  "duration_s": 60,
+  "current_a": 4.5
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 217,
+  "current_a": 3.14
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 461,
+  "current_a": 2.12
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 288,
+  "current_a": 1.95
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 306,
+  "current_a": 2.4
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 264,
+  "current_a": 2.3
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 499,
+  "current_a": 3.97
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 171,
+  "current_a": 2.82
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 383,
+  "current_a": 3.38
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 122,
+  "current_a": 2.18
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 553,
+  "current_a": 2.07
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 232,
+  "current_a": 3.66
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 144,
+  "current_a": 2.73
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 316,
+  "current_a": 2.15
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 323,
+  "current_a": 1.84
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 533,
+  "current_a": 2.65
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 583,
+  "current_a": 2.43
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 585,
+  "current_a": 2.23
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 272,
+  "current_a": 3.87
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 273,
+  "current_a": 2.82
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 562,
+  "current_a": 2.94
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 266,
+  "current_a": 2.42
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 331,
+  "current_a": 3.42
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 528,
+  "current_a": 2.08
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 424,
+  "current_a": 1.81
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 546,
+  "current_a": 3.0
+ }
+]

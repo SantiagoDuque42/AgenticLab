@@ -1,0 +1,152 @@
+[
+ {
+  "phase": "preflight",
+  "duration_s": 30,
+  "current_a": 0.2
+ },
+ {
+  "phase": "takeoff",
+  "duration_s": 60,
+  "current_a": 4.01
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 581,
+  "current_a": 2.12
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 149,
+  "current_a": 2.44
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 236,
+  "current_a": 2.45
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 296,
+  "current_a": 3.0
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 176,
+  "current_a": 1.88
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 248,
+  "current_a": 3.49
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 394,
+  "current_a": 3.7
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 356,
+  "current_a": 2.16
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 410,
+  "current_a": 2.49
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 240,
+  "current_a": 2.28
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 196,
+  "current_a": 1.99
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 523,
+  "current_a": 2.74
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 240,
+  "current_a": 3.92
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 368,
+  "current_a": 2.43
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 137,
+  "current_a": 3.74
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 554,
+  "current_a": 3.45
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 457,
+  "current_a": 2.11
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 513,
+  "current_a": 2.4
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 168,
+  "current_a": 2.06
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 366,
+  "current_a": 2.22
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 139,
+  "current_a": 2.2
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 290,
+  "current_a": 3.12
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 334,
+  "current_a": 3.06
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 341,
+  "current_a": 3.77
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 465,
+  "current_a": 2.83
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 237,
+  "current_a": 3.74
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 437,
+  "current_a": 2.57
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 124,
+  "current_a": 2.56
+ }
+]
