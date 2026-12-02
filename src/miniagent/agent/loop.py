@@ -83,6 +83,7 @@ def run_agent(
         transcript_path=transcript_path,
     )
     started = time.monotonic()
+    warned = False  # the budget warning is given at most once per run
     transcript = _Transcript(transcript_path)
     transcript.write(
         {
@@ -179,7 +180,15 @@ def run_agent(
 
             if response.stop_reason == "tool_use":
                 # All results from one assistant turn go back in ONE user message.
-                ctx.add_tool_results(tool_results)
+                warning = None
+                if not warned:
+                    warning = _budget_warning(config, step, time.monotonic() - started)
+                if warning:
+                    warned = True
+                    transcript.write({"event": "budget_warning", "step": step, "text": warning})
+                    ctx.add_tool_results([*tool_results, {"type": "text", "text": warning}])
+                else:
+                    ctx.add_tool_results(tool_results)
                 continue
 
             if response.stop_reason == "end_turn":
@@ -247,6 +256,31 @@ def _server_edits(response: Any) -> list[dict[str, Any]]:
     if not managed:
         return []
     return [edit.model_dump() for edit in managed.applied_edits]
+
+
+BUDGET_WARNING_FRACTION = 0.25
+
+
+def _budget_warning(config: AgentConfig, step: int, elapsed_s: float) -> str | None:
+    """A one-time note when a quarter or less of the run's time or steps is left.
+
+    The model can't see the clock or the step counter. Without this, a run can spend
+    its whole budget exploring in /tmp and stop before putting anything in the repo:
+    in the fleet-x3 eval, a run had a prototype that met the bar on validation and
+    timed out before writing it into the code that gets graded.
+    """
+    time_left = config.timeout_s - elapsed_s
+    steps_left = config.max_steps - step
+    low_time = time_left <= BUDGET_WARNING_FRACTION * config.timeout_s
+    low_steps = steps_left <= BUDGET_WARNING_FRACTION * config.max_steps
+    if not (low_time or low_steps):
+        return None
+    return (
+        f"[miniagent] Budget: about {max(time_left, 0) / 60:.0f} min and {steps_left} steps "
+        "left in this run. The run then stops and only the files in the repo are graded. "
+        "If your best working version is not in the repo yet (for example, it is only in "
+        "/tmp), put it there now, run the tests, and finish."
+    )
 
 
 def _over_budget(result: RunResult, config: AgentConfig) -> bool:

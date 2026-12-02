@@ -23,6 +23,24 @@ permissions, git rules), `infra` (CI, Docker, packaging).
 
 ## 2026-12-02
 
+`progpy-uav-battery-fleet-eod` first Haiku eval (`20261202T125610Z-fleet-x3`): 2/3.
+r1 passed 12/12 in 11 min; r2 passed 11/12 but hit the 30-min limit (graded on
+what it left); r0 timed out at 0/12.
+
+- **agent: a one-time budget warning when a quarter of the run's time or steps is
+  left.** The loop appends a note to the tool results: minutes and steps left,
+  only repo files are graded, put the best working version there now. Why: the r0
+  transcript shows it was on the right track: it fitted each pack's ageing from
+  its history and had a prototype at 10/12 within 60 s on validation by step 26.
+  But it worked only in /tmp scripts and spent ~20 min in `sleep` waiting for slow
+  ProgPy fits. It timed out before writing anything into `batt/predict.py`, so the
+  graded code was still the 663 s baseline. The model can't see the clock or the
+  step counter, so it had no way to know it had to stop exploring. Kept the task's
+  30-min limit: r1 shows a fast approach fits easily. Comparability: changes what
+  the model sees late in long runs; pass rates of runs that got near their time or
+  step limit before this aren't comparable. Short runs (smoke set) never see it.
+  Config hash unchanged. (PR #17)
+
 ProgPy rerun after PR #15 (`20261202T120101Z-progpy-x3`, Haiku): 6/6 passed.
 `progpy-ema-model` 3/3 (no refusals this time, all with the right units);
 `progpy-uav-battery-eod` 3/3 at MAE 21 to 23 s, better than the reference (30 s).
