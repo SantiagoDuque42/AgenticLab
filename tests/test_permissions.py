@@ -375,7 +375,7 @@ def test_unknown_write_target_is_fine_in_the_sandbox(gate, tmp_path):
     track of the directory. On the host that still needs a person; in the container
     the mounts already confine the write, so it runs."""
     command = (
-        'cd /repo 2>/dev/null || cd "$(pwd)"; cat > ema_health/models/__init__.py <<\'EOF\'\n'
+        "cd /repo 2>/dev/null || cd \"$(pwd)\"; cat > ema_health/models/__init__.py <<'EOF'\n"
         "from ema_health.models.aileron_ema import AileronEMA\nEOF"
     )
     assert _bash(gate, command, tmp_path, sandboxed=True) == "allow"
