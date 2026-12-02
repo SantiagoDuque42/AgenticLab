@@ -356,3 +356,15 @@ def test_audit_replays_a_transcript(tmp_path: Path):
     result = CliRunner().invoke(cli.app, ["audit", str(transcript)])
     assert result.exit_code == 0
     assert "1 of 2 tool calls" in result.output
+
+
+def test_unparseable_shell_write_points_to_the_file_tools(tmp_path):
+    """A shell write the path guard can't resolve is refused in an unattended run, and
+    the message says the file tools are the intended route, so the agent finishes."""
+    gate = ToolGate.from_policy(load_policy(), approver=None)
+    result = gate.check(ToolCall("bash", {"command": 'cat > "$F" <<EOF\nx\nEOF'}, tmp_path))
+    assert not result.allowed
+    assert "write_file or edit_file" in result.message
+    # Other asks (here: a dependency change) don't get the hint.
+    other = gate.check(ToolCall("bash", {"command": "pip install requests"}, tmp_path))
+    assert "write_file" not in other.message

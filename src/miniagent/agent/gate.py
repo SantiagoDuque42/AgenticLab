@@ -41,6 +41,20 @@ class PermissionEvent:
         return "; ".join(f"{v.reason} [{v.source}]" for v in self.verdicts)
 
 
+def _file_tool_hint(call: ToolCall, reasons: list[Verdict]) -> str:
+    """When the only problem is that the shell guard can't tell where a command
+    writes, say that the file tools are the sanctioned route. Without this, a careful
+    model reads "needs approval" as a boundary and stops (progpy-x3 eval: 2 of 3 runs
+    left a one-line edit undone and failed)."""
+    if call.name != "bash" or not all(v.source == "hook:paths" for v in reasons):
+        return ""
+    return (
+        " This is only about the shell command: the guard can't check where it writes."
+        " Using write_file or edit_file for a file inside the workspace is not a"
+        " workaround but the intended way, and it is checked separately."
+    )
+
+
 @dataclass
 class GateResult:
     allowed: bool
@@ -97,7 +111,8 @@ class ToolGate:
                     False,
                     f"Permission denied: this needs a person's approval ({why}), and this "
                     "run is unattended. Find a way to finish the task without it, or "
-                    "explain in your final answer what you would need.",
+                    "explain in your final answer what you would need."
+                    + _file_tool_hint(call, reasons),
                 )
             return GateResult(
                 False, f"Permission denied: the user declined this call ({why}). Do not retry it."

@@ -23,6 +23,22 @@ permissions, git rules), `infra` (CI, Docker, packaging).
 
 ## 2026-12-02
 
+ProgPy 3-repeat eval (`20261202T082720Z-progpy-x3`, Haiku; `progpy-ema-model` 1/3):
+
+- **safety: an unattended "can't tell where this shell command writes" refusal
+  now points to the file tools.** When every reason for an ask comes from the
+  shell path guard, the denial message adds that `write_file`/`edit_file` are the
+  intended way to write a file inside the workspace. Why: in 2 of the 3
+  `progpy-ema-model` runs, a shell command writing the one-line export in
+  `ema_health/models/__init__.py` was refused, and Haiku, reading "needs a
+  person's approval", treated it as a boundary: it left the export undone, said
+  so in its summary, and failed the hidden tests on that alone in run r2. Run r0
+  also converted the wear coefficient wrongly (5e-5 instead of 0.05 per J, it
+  dropped the mm), which is a genuine agent mistake and stays a failure. The
+  battery task passed 3/3 (MAE 26.6 s). Comparability: changes what the model
+  sees after such a refusal, so `progpy-ema-model` pass rates from before this
+  aren't comparable; config hash unchanged. (PR #15)
+
 Experiment 001 (edit tool vs whole-file writes), PRs #12 and #14:
 
 - **task: `rename-config-key` prompt now says the rename is internal.** Added
