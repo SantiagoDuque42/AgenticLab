@@ -377,6 +377,9 @@ them:
    ```
 
    About $0.30 for both arms. Note the intervals before claiming a winner.
+
+   Designed in full, with hypotheses and the exact commands, in
+   [experiments/001-edit-tool-vs-write-only.md](experiments/001-edit-tool-vs-write-only.md).
 2. **ProgPy tasks** (the plan's ~20-task set from NASA's library), which needs ProgPy
    and SciPy in the sandbox image.
 3. **A dashboard over time** (pass rate, cost and failure types per commit). The

@@ -13,13 +13,20 @@ The numbers, and why each one:
   can still cost more per solved task.
 - failures by type: tests_red, step_limit, timeout... A change that turns
   step_limit into tests_red is progress you'd miss in the pass rate alone.
+- per-run efficiency (compare only): mean steps, output tokens, cost and wall time,
+  with a 95% bootstrap interval on the change. When both configs pass nearly every
+  task (a ceiling), the pass rate can't separate them and these are what's left.
 """
 
 from __future__ import annotations
 
+import json
 import math
+import random
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Any
 
 from miniagent.harness.store import RunRow
 
@@ -136,6 +143,102 @@ class TaskDelta:
 
 
 @dataclass
+class MetricDelta:
+    """One per-run number on both sides, and how sure we are that it changed."""
+
+    name: str
+    base_mean: float
+    cand_mean: float
+    interval: tuple[float, float]  # 95% bootstrap interval of cand_mean - base_mean
+
+    @property
+    def delta(self) -> float:
+        return self.cand_mean - self.base_mean
+
+    @property
+    def clear(self) -> bool:
+        """The interval excludes zero: a change this size is unlikely to be luck."""
+        lo, hi = self.interval
+        return lo > 0 or hi < 0
+
+
+# The per-run numbers compare reports. Cost is left out when a side has unpriced runs.
+EFFICIENCY_METRICS: dict[str, Callable[[RunRow], float | None]] = {
+    "steps": lambda r: float(r.steps),
+    "output tokens": lambda r: float(r.output_tokens),
+    "cost (USD)": lambda r: r.cost_usd,
+    "wall time (s)": lambda r: r.wall_time_s,
+}
+
+
+def _mean_by_task(by_task: dict[str, list[float]]) -> float:
+    values = [v for vs in by_task.values() for v in vs]
+    return sum(values) / len(values)
+
+
+def bootstrap_diff_interval(
+    base: dict[str, list[float]],
+    cand: dict[str, list[float]],
+    resamples: int = 4000,
+    seed: int = 0,
+) -> tuple[float, float]:
+    """95% interval for mean(cand) - mean(base), by a *stratified* bootstrap.
+
+    Bootstrap: we can't rerun the experiment 4000 times, so we pretend the runs we
+    have are the population and draw new samples from them, with replacement, many
+    times; the spread of the difference over those draws is the interval. No
+    assumption that costs are normally distributed (they aren't: one long run makes
+    a long right tail).
+
+    Stratified: draws are made task by task, keeping each task's number of runs.
+    Tasks differ far more than runs of one task do (a CMAPSS run costs 10x a toy
+    fix), so a plain bootstrap would mostly measure "how many expensive tasks landed
+    in this draw" and give a needlessly wide interval. Both sides ran the same tasks,
+    so holding the mix fixed is the honest comparison.
+
+    Fixed seed: the same results always print the same interval.
+    """
+    rng = random.Random(seed)
+    diffs = []
+    for _ in range(resamples):
+        means = []
+        for side in (base, cand):
+            total, n = 0.0, 0
+            for values in side.values():
+                total += sum(rng.choices(values, k=len(values)))
+                n += len(values)
+            means.append(total / n)
+        diffs.append(means[1] - means[0])
+    diffs.sort()
+    return (diffs[int(0.025 * resamples)], diffs[int(0.975 * resamples) - 1])
+
+
+def efficiency(base: list[RunRow], cand: list[RunRow]) -> list[MetricDelta]:
+    """Per-run means on both sides, each with a bootstrap interval on the change."""
+    if not base or not cand:
+        return []
+    out = []
+    for name, get in EFFICIENCY_METRICS.items():
+        if any(get(r) is None for r in base + cand):
+            continue  # e.g. cost when a model has no price: a partial mean would mislead
+        sides = []
+        for runs in (base, cand):
+            by_task: dict[str, list[float]] = defaultdict(list)
+            for r in runs:
+                by_task[r.task_id].append(get(r) or 0.0)
+            sides.append(dict(by_task))
+        out.append(
+            MetricDelta(
+                name,
+                _mean_by_task(sides[0]),
+                _mean_by_task(sides[1]),
+                bootstrap_diff_interval(sides[0], sides[1]),
+            )
+        )
+    return out
+
+
+@dataclass
 class Comparison:
     base: Summary
     cand: Summary
@@ -143,6 +246,7 @@ class Comparison:
     only_in_base: list[str]
     only_in_cand: list[str]
     tolerance: float
+    efficiency: list[MetricDelta] = field(default_factory=list)
 
     @property
     def delta(self) -> float:
@@ -179,8 +283,10 @@ def compare(base: list[RunRow], cand: list[RunRow], tolerance: float = 0.2) -> C
     base_ids = {r.task_id for r in base}
     cand_ids = {r.task_id for r in cand}
     common = base_ids & cand_ids
-    b = summarize([r for r in base if r.task_id in common])
-    c = summarize([r for r in cand if r.task_id in common])
+    base = [r for r in base if r.task_id in common]
+    cand = [r for r in cand if r.task_id in common]
+    b = summarize(base)
+    c = summarize(cand)
     cand_by_id = {t.task_id: t for t in c.tasks}
     return Comparison(
         base=b,
@@ -189,4 +295,50 @@ def compare(base: list[RunRow], cand: list[RunRow], tolerance: float = 0.2) -> C
         only_in_base=sorted(base_ids - common),
         only_in_cand=sorted(cand_ids - common),
         tolerance=tolerance,
+        efficiency=efficiency(base, cand),
     )
+
+
+# ------------------------------------------------------------- tool usage ----
+
+
+@dataclass
+class ToolUsage:
+    """How one tool was used across an eval's runs. The *mechanism* behind a result:
+    a pass rate says whether a config works, this says how it got there."""
+
+    name: str
+    calls: int = 0
+    errors: int = 0  # calls whose result came back is_error (bad path, no match...)
+    input_chars: int = 0  # size of the arguments the model wrote, all calls
+
+    @property
+    def error_rate(self) -> float:
+        return self.errors / self.calls if self.calls else 0.0
+
+    @property
+    def mean_input_chars(self) -> float:
+        return self.input_chars / self.calls if self.calls else 0.0
+
+
+def tool_usage(transcripts: list[list[dict[str, Any]]]) -> list[ToolUsage]:
+    """Count tool calls, failed calls and argument size per tool, from transcripts.
+
+    Argument size matters for edit-vs-write questions: the arguments are output
+    tokens the model generates, and output is the expensive kind (5x input on
+    Haiku). A whole-file write_file sends the file; an edit_file sends a snippet.
+    """
+    usage: dict[str, ToolUsage] = {}
+    for records in transcripts:
+        for rec in records:
+            if rec.get("event") != "step":
+                continue
+            errors = {r["tool_use_id"] for r in rec.get("tool_results", []) if r.get("is_error")}
+            for block in rec.get("content", []):
+                if block.get("type") != "tool_use":
+                    continue
+                u = usage.setdefault(block["name"], ToolUsage(block["name"]))
+                u.calls += 1
+                u.errors += block["id"] in errors
+                u.input_chars += len(json.dumps(block.get("input", {})))
+    return sorted(usage.values(), key=lambda u: -u.calls)

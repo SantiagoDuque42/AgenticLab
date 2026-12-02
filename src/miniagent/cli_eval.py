@@ -4,6 +4,7 @@
     miniagent report                                            # latest eval, per task
     miniagent history                                           # every eval, over time
     miniagent compare baseline-id candidate-id                  # did it get better?
+    miniagent tool-usage latest                                 # which tools, how often they failed
     miniagent trace runs/evals/<id>/fix-off-by-one-r0.jsonl     # why did this run fail?
     miniagent export-traces runs/evals/<id>/*.jsonl             # send to Phoenix
 
@@ -271,6 +272,35 @@ def register(app: typer.Typer) -> None:
         if fail_on_regression and cmp.regressed:
             raise typer.Exit(1)
 
+    @app.command("tool-usage")
+    def tool_usage_cmd(
+        eval_ref: Annotated[str, typer.Argument(help="Eval id or prefix; or 'latest'.")] = "latest",
+        db: Path = _DB,
+    ) -> None:
+        """Which tools an eval's runs called, how often they failed, and how much the
+        model wrote into their arguments. Reads the transcripts. Free."""
+        from miniagent.harness.report import tool_usage
+        from miniagent.observability.traces import load_transcript
+
+        store = Store(db)
+        ev = _get_eval(store, eval_ref)
+        paths = [Path(r.transcript) for r in store.runs(ev.id) if r.transcript]
+        found = [p for p in paths if p.exists()]
+        table = Table("tool", "calls", "per run", "errors", "error rate", "mean arg chars")
+        for u in tool_usage([load_transcript(p) for p in found]):
+            table.add_row(
+                u.name,
+                str(u.calls),
+                f"{u.calls / len(found):.1f}",
+                str(u.errors),
+                f"{u.error_rate:.0%}",
+                f"{u.mean_input_chars:.0f}",
+            )
+        console.print(f"[bold]{ev.id}[/bold]  {len(found)} transcripts")
+        console.print(table)
+        if len(found) < len(paths):
+            console.print(f"[yellow]{len(paths) - len(found)} transcripts missing[/yellow]")
+
     @app.command("trace")
     def trace_cmd(
         transcript: Annotated[Path, typer.Argument(help="A run transcript (.jsonl).")],
@@ -328,7 +358,18 @@ def _write_baseline(path: Path, ev: dict, runs: list[RunRow]) -> None:
         **{k: ev[k] for k in keep},
         # Only what compare needs: no transcripts paths or summaries in the repo.
         "runs": [
-            r.model_dump(include={"task_id", "repeat", "passed", "failure", "steps", "cost_usd"})
+            r.model_dump(
+                include={
+                    "task_id",
+                    "repeat",
+                    "passed",
+                    "failure",
+                    "steps",
+                    "cost_usd",
+                    "output_tokens",  # for compare's per-run efficiency table
+                    "wall_time_s",
+                }
+            )
             for r in sorted(runs, key=lambda r: (r.task_id, r.repeat))
         ],
     }
@@ -380,6 +421,7 @@ def _print_comparison(cmp: Comparison, base: str, cand: str) -> None:
         f"pass rate {b.pass_rate:.0%} -> {c.pass_rate:.0%} ({cmp.delta:+.0%})   "
         f"cost/pass {_money(b.cost_per_pass)} -> {_money(c.cost_per_pass)}"
     )
+    _print_efficiency(cmp)
     if cmp.broken:
         console.print(f"[red]never passes now:[/red] {', '.join(cmp.broken)}")
     if cmp.fixed:
@@ -396,3 +438,23 @@ def _print_comparison(cmp: Comparison, base: str, cand: str) -> None:
         console.print(f"[red]REGRESSION: pass rate fell more than {cmp.tolerance:.0%}[/red]")
     else:
         console.print(f"[green]no regression[/green] (tolerance {cmp.tolerance:.0%})")
+
+
+def _print_efficiency(cmp: Comparison) -> None:
+    """Per-run means and the 95% bootstrap interval of each change. A row is marked
+    when its interval excludes zero; the rest may be noise."""
+    if not cmp.efficiency:
+        return
+    table = Table("per run (mean)", "base", "candidate", "change", "95% CI of change", "")
+    for m in cmp.efficiency:
+        fmt = "{:.4f}" if m.name.startswith("cost") else "{:.1f}"
+        lo, hi = m.interval
+        table.add_row(
+            m.name,
+            fmt.format(m.base_mean),
+            fmt.format(m.cand_mean),
+            f"{m.delta:+.0%}" if m.base_mean else fmt.format(m.delta),
+            f"{fmt.format(lo)} to {fmt.format(hi)}",
+            "[bold]clear[/bold]" if m.clear else "[dim]may be noise[/dim]",
+        )
+    console.print(table)

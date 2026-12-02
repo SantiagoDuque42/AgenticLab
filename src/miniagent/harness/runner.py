@@ -95,7 +95,12 @@ class EvalConfig(BaseModel):
         label, plus the resolved system prompt and policy file contents (a path alone
         would hide an edit to the file)."""
         data = self.model_dump(mode="json", exclude={"label", "permissions"})
-        data["system_prompt"] = self.system_prompt or AgentConfig(model="x").system_prompt
+        # The default prompt depends on the tool set (agent/types.py), so resolve it
+        # with this config's tools.
+        tools = {"tools": self.tools} if self.tools is not None else {}
+        data["system_prompt"] = AgentConfig(
+            model="x", system_prompt=self.system_prompt, **tools
+        ).resolved_system_prompt
         policy = self.permissions or DEFAULT_POLICY_PATH
         data["policy"] = hashlib.sha256(Path(policy).read_bytes()).hexdigest()
         blob = json.dumps(data, sort_keys=True).encode()
