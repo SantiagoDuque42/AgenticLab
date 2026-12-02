@@ -72,7 +72,7 @@ def run_agent(
         task_prompt,
         config.context,
         model=config.model,
-        system_prompt=config.system_prompt,
+        system_prompt=config.resolved_system_prompt,
         tools=tool_schemas(config.tools),
         repo_path=repo_path,
     )

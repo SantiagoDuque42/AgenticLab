@@ -249,3 +249,13 @@ def test_file_tools_refuse_symlinks_out_of_the_repo(repo: Path, tmp_path_factory
         "read_file", {"path": "link.txt", "start_line": None, "end_line": None}, repo
     )
     assert out.is_error and "do not read" not in out.text
+
+
+def test_write_file_description_never_names_a_missing_edit_tool():
+    from miniagent.agent.tools import tool_schemas
+
+    def description(names: list[str]) -> str:
+        return next(s for s in tool_schemas(names) if s["name"] == "write_file")["description"]
+
+    assert "edit_file" in description(["edit_file", "write_file"])
+    assert "edit_file" not in description(["read_file", "write_file"])

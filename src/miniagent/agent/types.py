@@ -31,14 +31,10 @@ class AgentConfig(BaseModel):
 
     model: str
     role: str = "coder"
-    system_prompt: str = (
-        "You are a careful software engineer working in a Python repository. "
-        "Get oriented first: list the repo, then use grep and glob to find the code "
-        "the task is about, and read it before changing it. Make the smallest change "
-        "that solves the task, using edit_file for existing files. Run the tests after "
-        "each change. When the tests pass and the task is done, reply with a short "
-        "summary of what you changed and stop calling tools."
-    )
+    # None = default_system_prompt(tools), built when the run starts. Not a fixed
+    # string: the default names edit_file, and a prompt that tells the model to use a
+    # tool it doesn't have would confound any experiment that changes the tool set.
+    system_prompt: str | None = None
     tools: list[str] = Field(default_factory=lambda: list(DEFAULT_TOOLS))
     max_steps: int = 30
     max_tokens: int = 16000
@@ -56,6 +52,41 @@ class AgentConfig(BaseModel):
     context: ContextConfig = Field(default_factory=ContextConfig)
     # Stop before the next model call once the run has cost this much. None = no cap.
     max_cost_usd: float | None = None
+
+    @property
+    def resolved_system_prompt(self) -> str:
+        """The prompt the model actually gets: the one you set, or the default for
+        this config's tools."""
+        if self.system_prompt is not None:
+            return self.system_prompt
+        return default_system_prompt(self.tools)
+
+
+def default_system_prompt(tools: list[str]) -> str:
+    """The coder's default prompt. It only mentions the editing tool the run has.
+
+    With edit_file enabled (the default tool set) the text is exactly what it was
+    before this function existed, so earlier evals keep their config hash.
+    """
+    if "edit_file" in tools:
+        how_to_edit = (
+            "Make the smallest change that solves the task, using edit_file for existing files."
+        )
+    elif "write_file" in tools:
+        how_to_edit = (
+            "Make the smallest change that solves the task. To change an existing file, "
+            "read it and write the whole new version with write_file."
+        )
+    else:
+        how_to_edit = "Make the smallest change that solves the task."
+    return (
+        "You are a careful software engineer working in a Python repository. "
+        "Get oriented first: list the repo, then use grep and glob to find the code "
+        "the task is about, and read it before changing it. "
+        f"{how_to_edit} Run the tests after "
+        "each change. When the tests pass and the task is done, reply with a short "
+        "summary of what you changed and stop calling tools."
+    )
 
 
 class RunResult(BaseModel):

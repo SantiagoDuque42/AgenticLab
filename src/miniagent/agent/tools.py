@@ -193,9 +193,27 @@ TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
 DEFAULT_TOOLS = sorted(TOOL_SCHEMAS)
 
 
+# Tool descriptions that point at another tool, and what they say when that tool is
+# not enabled. Without this, a run with write_file but no edit_file would be told
+# "use edit_file instead": an instruction it can't follow, and a confound in any
+# experiment that compares tool sets (docs/experiments/001-edit-tool-vs-write-only.md).
+_DESCRIPTION_WITHOUT: dict[tuple[str, str], str] = {
+    ("write_file", "edit_file"): "Create a new file, or overwrite an existing one, with "
+    "exactly `content`. To change an existing file, read it first and send the whole "
+    "new version.",
+}
+
+
 def tool_schemas(names: list[str]) -> list[dict[str, Any]]:
     """Schemas for the enabled tools, in a fixed order so the prompt prefix stays cacheable."""
-    return [TOOL_SCHEMAS[n] for n in sorted(names)]
+    schemas = []
+    for name in sorted(names):
+        schema = TOOL_SCHEMAS[name]
+        for (tool, other), description in _DESCRIPTION_WITHOUT.items():
+            if tool == name and other not in names:
+                schema = {**schema, "description": description}
+        schemas.append(schema)
+    return schemas
 
 
 # --- Helpers -------------------------------------------------------------------------

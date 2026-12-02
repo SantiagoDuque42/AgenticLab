@@ -216,3 +216,20 @@ def test_bash_and_tests_go_to_the_sandbox(tmp_path: Path):
     # The model saw the sandbox's output, not a host run.
     tool_result = client.messages.requests[1]["messages"][-1]["content"][0]
     assert "ran in sandbox" in tool_result["content"]
+
+
+def test_default_prompt_matches_the_tool_set():
+    from miniagent.agent.types import AgentConfig, default_system_prompt
+
+    default = AgentConfig(model="m")
+    assert "edit_file" in default.resolved_system_prompt
+    write_only = AgentConfig(model="m", tools=["read_file", "write_file", "run_tests"])
+    assert "edit_file" not in write_only.resolved_system_prompt
+    assert "write_file" in write_only.resolved_system_prompt
+    assert AgentConfig(model="m", system_prompt="X").resolved_system_prompt == "X"
+    # The default tool set keeps the exact pre-experiment wording, so old config
+    # hashes still match.
+    assert default_system_prompt(["edit_file"]).startswith("You are a careful")
+    assert "using edit_file for existing files. Run the tests after each change." in (
+        default.resolved_system_prompt
+    )

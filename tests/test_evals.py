@@ -11,7 +11,13 @@ from typer.testing import CliRunner
 from miniagent.agent.fake import ScriptedClient, dry_run_client, text, tool_call
 from miniagent.agent.types import StopReason
 from miniagent.cli import app
-from miniagent.harness.report import compare, summarize, wilson_interval
+from miniagent.harness.report import (
+    bootstrap_diff_interval,
+    compare,
+    summarize,
+    tool_usage,
+    wilson_interval,
+)
 from miniagent.harness.runner import EvalConfig, classify, estimate_cost, run_eval, run_one
 from miniagent.harness.store import RunRow, Store
 from miniagent.harness.tasks import TASKS_DIR, load_task
@@ -201,6 +207,66 @@ def test_compare_flags_regression_beyond_tolerance():
     assert cmp.regressed and cmp.broken == ["a", "b"]
 
 
+def _costly(task: str, costs: list[float], tokens: int = 100) -> list[RunRow]:
+    return [
+        RunRow(
+            task_id=task,
+            repeat=i,
+            passed=True,
+            failure="passed",
+            cost_usd=c,
+            steps=5,
+            output_tokens=tokens,
+        )  # fmt: skip
+        for i, c in enumerate(costs)
+    ]
+
+
+def test_bootstrap_interval_is_reproducible_and_brackets_the_change():
+    base = {"a": [1.0, 1.1, 0.9], "b": [10.0, 11.0, 9.0]}
+    cand = {"a": [2.0, 2.1, 1.9], "b": [11.0, 12.0, 10.0]}
+    lo, hi = bootstrap_diff_interval(base, cand)
+    assert lo > 0 and lo < 1.0 < hi  # true change is +1.0 per run
+    assert (lo, hi) == bootstrap_diff_interval(base, cand)  # fixed seed
+    # The same numbers on both sides: the interval straddles zero.
+    lo, hi = bootstrap_diff_interval(base, base)
+    assert lo <= 0 <= hi
+
+
+def test_compare_reports_per_run_efficiency_when_pass_rates_tie():
+    # Both configs pass everything (a ceiling): only cost and tokens can differ.
+    base = _costly("a", [0.01, 0.011, 0.009]) + _costly("b", [0.05, 0.055, 0.045])
+    cand = _costly("a", [0.02, 0.021, 0.019], 300) + _costly("b", [0.09, 0.1, 0.08], 300)
+    cmp = compare(base, cand)
+    assert cmp.delta == 0
+    by_name = {m.name: m for m in cmp.efficiency}
+    assert by_name["cost (USD)"].clear and by_name["cost (USD)"].delta > 0
+    assert by_name["output tokens"].delta == pytest.approx(200)
+    assert not by_name["steps"].clear  # identical on both sides
+
+
+def test_efficiency_skips_cost_when_a_run_is_unpriced():
+    cand = _costly("a", [0.01, 0.01])
+    cand[0].cost_usd = None
+    names = [m.name for m in compare(_costly("a", [0.01, 0.01]), cand).efficiency]
+    assert "cost (USD)" not in names and "steps" in names
+
+
+def test_tool_usage_counts_calls_errors_and_argument_size():
+    step = {
+        "event": "step",
+        "content": [
+            {"type": "tool_use", "id": "1", "name": "edit_file", "input": {"old_str": "a"}},
+            {"type": "tool_use", "id": "2", "name": "edit_file", "input": {"old_str": "b"}},
+            {"type": "text", "text": "thinking out loud"},
+        ],
+        "tool_results": [{"tool_use_id": "2", "is_error": True}, {"tool_use_id": "1"}],
+    }
+    [edit] = tool_usage([[{"event": "start"}, step], [step]])
+    assert (edit.name, edit.calls, edit.errors) == ("edit_file", 4, 2)
+    assert edit.error_rate == 0.5 and edit.mean_input_chars == len('{"old_str": "a"}')
+
+
 def test_compare_ignores_tasks_only_one_side_ran():
     cmp = compare(_rows("a", "P"), _rows("a", "P") + _rows("new", "F"))
     assert not cmp.regressed and cmp.only_in_cand == ["new"]
@@ -304,3 +370,6 @@ def test_cli_dry_run_eval_report_compare(tmp_path: Path):
     assert "dry-run" in runner.invoke(app, ["history", "--all", "--db", db]).output
     res = runner.invoke(app, ["compare", str(baseline), "latest", "--db", db])
     assert res.exit_code == 0 and "no regression" in res.output
+    assert "output tokens" in res.output  # the per-run efficiency table
+    res = runner.invoke(app, ["tool-usage", "latest", "--db", db])
+    assert res.exit_code == 0 and "list_dir" in res.output, res.output
