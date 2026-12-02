@@ -208,6 +208,12 @@ def _check_write(target: str, cwd: str, call: ToolCall) -> Verdict | None:
         return None
     path = _resolve(target, cwd)
     if path is None:
+        if call.sandboxed and ".git" not in posixpath.normpath(target).split("/"):
+            # In the container an unknown target can only land in the mounted
+            # workspace or /tmp: the root filesystem is read-only and nothing else is
+            # mounted, so the container already enforces what this check would. Asking
+            # here refused harmless writes after `cd "$(pwd)"` (progpy-x3 eval).
+            return None
         return Verdict("ask", f"cannot tell where '{target}' points before it runs", "hook:paths")
     if not call.sandboxed:
         # On the host, follow symlinks: a link inside the workspace may point out of it.

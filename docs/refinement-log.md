@@ -25,6 +25,19 @@ permissions, git rules), `infra` (CI, Docker, packaging).
 
 ProgPy 3-repeat eval (`20261202T082720Z-progpy-x3`, Haiku; `progpy-ema-model` 1/3):
 
+- **safety: in the Docker sandbox, a shell write whose directory the path guard
+  can't resolve is no longer asked about.** The transcripts showed the blocked
+  command in both failed runs: `cd /repo 2>/dev/null || cd "$(pwd)"; cat >
+  ema_health/models/__init__.py <<'EOF' ...`. The `$(...)` makes the guard lose
+  track of the directory, so every relative write after it became "ask", then
+  "deny" in an unattended run. In the container that check adds nothing: the root
+  filesystem is read-only and only the workspace and /tmp are writable, so the
+  write can't land anywhere else. Targets with a `.git` component are still
+  checked, and on the host (`--sandbox none`) the ask stays. Why: the safety check
+  was too strict for sandboxed runs, and it caused both `progpy-ema-model`
+  failures in `20261202T082720Z-progpy-x3`. Comparability: changes which calls
+  are allowed in sandboxed runs, so pass rates on any task where this denial
+  happened before aren't comparable; config hash unchanged. (PR #15)
 - **safety: an unattended "can't tell where this shell command writes" refusal
   now points to the file tools.** When every reason for an ask comes from the
   shell path guard, the denial message adds that `write_file`/`edit_file` are the

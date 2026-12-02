@@ -368,3 +368,17 @@ def test_unparseable_shell_write_points_to_the_file_tools(tmp_path):
     # Other asks (here: a dependency change) don't get the hint.
     other = gate.check(ToolCall("bash", {"command": "pip install requests"}, tmp_path))
     assert "write_file" not in other.message
+
+
+def test_unknown_write_target_is_fine_in_the_sandbox(gate, tmp_path):
+    """The exact command from the progpy-x3 eval: `cd "$(pwd)"` makes the guard lose
+    track of the directory. On the host that still needs a person; in the container
+    the mounts already confine the write, so it runs."""
+    command = (
+        'cd /repo 2>/dev/null || cd "$(pwd)"; cat > ema_health/models/__init__.py <<\'EOF\'\n'
+        "from ema_health.models.aileron_ema import AileronEMA\nEOF"
+    )
+    assert _bash(gate, command, tmp_path, sandboxed=True) == "allow"
+    assert _bash(gate, command, tmp_path, sandboxed=False) == "ask"
+    # .git stays out of reach even when the directory is unknown.
+    assert _bash(gate, 'cd "$(pwd)"; echo x > .git/config', tmp_path, sandboxed=True) != "allow"
