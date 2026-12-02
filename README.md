@@ -35,6 +35,8 @@ in [docs/mlops-tasks-walkthrough.md](docs/mlops-tasks-walkthrough.md), the sandb
 in [docs/sandbox-walkthrough.md](docs/sandbox-walkthrough.md), permissions and hooks
 in [docs/stage-4-permissions-walkthrough.md](docs/stage-4-permissions-walkthrough.md), and
 evals and tracing in [docs/stage-5-evals-walkthrough.md](docs/stage-5-evals-walkthrough.md).
+Every fix to the agent, harness or tasks, and why, is in
+[docs/refinement-log.md](docs/refinement-log.md); experiments are in `docs/experiments/`.
 
 ## Layout
 

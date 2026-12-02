@@ -131,8 +131,19 @@ Per task (passes, mean steps):
 `cmapss-debug-failed-run` reached the same validation RMSE (24.95) and held-out
 test RMSE (22.55) in all six runs.
 
-Tool usage: _pending_ (`miniagent tool-usage` reads the transcripts, which stay on
-SD's machine; the results database alone doesn't have them).
+Tool usage (`miniagent tool-usage`, 15 runs per arm; no tool call failed in
+either arm):
+
+| tool | edit-tool: calls/run | mean arg chars | write-only: calls/run | mean arg chars |
+|---|---|---|---|---|
+| bash | 2.3 | 238 | 2.7 | 410 |
+| edit_file | 2.2 | 351 | - | - |
+| write_file | 0.1 | 1094 | 1.2 | 588 |
+| read_file | 1.1 | 64 | 0.3 | 66 |
+| run_tests | 0.9 | 2 | 1.0 | 2 |
+| list_dir | 0.7 | 13 | 0.2 | 13 |
+| grep | 0.5 | 43 | 0.1 | 36 |
+| glob | - | - | 0.1 | 28 |
 
 ## Discussion
 
@@ -149,17 +160,29 @@ at the ceiling in both arms. The pass@3 jump from 80% to 100% is the same single
 run seen through a different lens: pass@k is very sensitive to one lucky run when
 k is small, which is why pass^k is the one to trust for unattended use.
 
-**H3 (edit_file costs extra steps): supported, weakly.** Write-only took 13% fewer
-steps (5.3 vs 4.6), and the interval excludes zero. The gap comes from three tasks
-(`add-parse-duration`, `cmapss-debug-failed-run`, `rename-config-key`), about one
-step each; on the two simplest tasks the arms are identical. The likely mechanism
-is a failed `edit_file` (old_str not found or not unique) followed by a re-read and
-a retry, but that needs the `tool-usage` numbers to confirm. Two cautions: steps
-was a secondary metric and four metrics were compared, so one "clear" result at
-95% is roughly what chance alone produces now and then; and a bootstrap with only
-3 runs per task tends to make intervals too narrow. Treat it as a lead, not a
-finding. Fewer steps did *not* turn into lower cost, because each step is cheap
-and mostly cached input.
+**H3 (edit_file costs extra steps): the steps difference is there, but the
+predicted mechanism is wrong.** Write-only took 13% fewer steps (5.3 vs 4.6), and
+the interval excludes zero. The gap comes from three tasks (`add-parse-duration`,
+`cmapss-debug-failed-run`, `rename-config-key`), about one step each; on the two
+simplest tasks the arms are identical. H3 predicted failed edits and retries.
+`tool-usage` says **`edit_file` never failed** (0 errors in 33 calls). The extra
+steps come from two other places:
+
+- **More, smaller writes.** The edit arm made 2.2 `edit_file` calls per run (351
+  chars each); the write arm made 1.2 `write_file` calls (588 chars each). A
+  change touching three spots in one file is three edits, or one write.
+- **Reading before editing.** The edit arm called `read_file` 1.1 times per run,
+  the write arm 0.3. `edit_file` needs the exact text to replace, so the model
+  reads first. The write arm looked at files with `bash` instead (2.7 calls per
+  run, with longer commands, 410 vs 238 chars), often several files in one
+  command, which is fewer steps for the same information.
+
+So the edit tool's cost here isn't errors, it's granularity: it nudges the model
+into more, smaller round trips. Two cautions still apply: steps was a secondary
+metric among four compared, so one "clear" result at 95% can be chance; and a
+bootstrap with 3 runs per task tends to give intervals that are too narrow. Fewer
+steps did *not* turn into lower cost, because each step is cheap and mostly cached
+input.
 
 **The real finding is `rename-config-key`, and it's about the task, not the tool.**
 It failed 5 of 6 runs, in both arms, always as `tests_red`: the agent said "the
@@ -202,7 +225,8 @@ nothing to catch the mistake with.
 ## Conclusion
 
 On small tasks with Haiku, the targeted edit tool buys nothing measurable: same
-pass rate, same output tokens, same cost, and possibly a step more per run. Keep
+pass rate, same output tokens, same cost, no failed edits, and about one more step per run
+because the model edits in smaller pieces. Keep
 `edit_file` in the default tool set anyway: its expected payoff is on large files,
 which this suite doesn't have, and removing it on this evidence would be reading
 too much into a null result. Two follow-ups, both cheap now that a run costs about
@@ -210,8 +234,10 @@ $0.002:
 
 1. **Edit vs write on large files** (H1 where it should show): the same two arms
    on tasks whose files are a few hundred lines, 5 repeats each.
-2. **Fix or document `rename-config-key`** (see Discussion), then rerun the smoke
-   baseline, since it's the only smoke task that isn't at the ceiling.
+2. **Rerun the smoke baseline.** Done after this write-up: SD chose to fix the
+   `rename-config-key` prompt (it now says the rename is internal; see
+   [the refinement log](../refinement-log.md)), so that task's earlier numbers no
+   longer compare.
 
 The estimate was 6x too high because it came from earlier runs on longer tasks;
 `miniagent eval` will now estimate from these runs, since it prices from history.
