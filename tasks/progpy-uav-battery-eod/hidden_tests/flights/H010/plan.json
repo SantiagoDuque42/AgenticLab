@@ -1,0 +1,137 @@
+[
+ {
+  "phase": "preflight",
+  "duration_s": 30,
+  "current_a": 0.2
+ },
+ {
+  "phase": "takeoff",
+  "duration_s": 60,
+  "current_a": 3.78
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 120,
+  "current_a": 1.95
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 364,
+  "current_a": 3.79
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 563,
+  "current_a": 2.13
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 230,
+  "current_a": 2.01
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 394,
+  "current_a": 2.16
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 525,
+  "current_a": 2.97
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 370,
+  "current_a": 3.45
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 157,
+  "current_a": 3.95
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 357,
+  "current_a": 2.18
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 362,
+  "current_a": 2.53
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 498,
+  "current_a": 3.7
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 506,
+  "current_a": 1.95
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 432,
+  "current_a": 2.81
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 402,
+  "current_a": 2.23
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 421,
+  "current_a": 2.92
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 211,
+  "current_a": 3.07
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 232,
+  "current_a": 3.79
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 562,
+  "current_a": 2.43
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 409,
+  "current_a": 2.19
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 135,
+  "current_a": 1.97
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 480,
+  "current_a": 2.75
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 150,
+  "current_a": 2.5
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 433,
+  "current_a": 2.27
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 461,
+  "current_a": 3.69
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 536,
+  "current_a": 3.14
+ }
+]

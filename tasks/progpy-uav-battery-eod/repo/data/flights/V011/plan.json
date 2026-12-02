@@ -1,0 +1,137 @@
+[
+ {
+  "phase": "preflight",
+  "duration_s": 30,
+  "current_a": 0.2
+ },
+ {
+  "phase": "takeoff",
+  "duration_s": 60,
+  "current_a": 4.48
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 316,
+  "current_a": 3.75
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 430,
+  "current_a": 1.9
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 139,
+  "current_a": 2.85
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 526,
+  "current_a": 3.69
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 175,
+  "current_a": 3.07
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 547,
+  "current_a": 2.97
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 275,
+  "current_a": 1.83
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 175,
+  "current_a": 2.12
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 495,
+  "current_a": 2.3
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 329,
+  "current_a": 3.4
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 228,
+  "current_a": 3.11
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 396,
+  "current_a": 2.1
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 400,
+  "current_a": 2.97
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 461,
+  "current_a": 3.8
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 292,
+  "current_a": 3.61
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 142,
+  "current_a": 2.74
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 574,
+  "current_a": 3.88
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 170,
+  "current_a": 3.34
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 441,
+  "current_a": 3.8
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 360,
+  "current_a": 2.43
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 188,
+  "current_a": 3.96
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 500,
+  "current_a": 2.05
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 359,
+  "current_a": 1.92
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 405,
+  "current_a": 2.82
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 590,
+  "current_a": 3.23
+ }
+]

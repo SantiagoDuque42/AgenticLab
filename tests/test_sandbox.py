@@ -129,3 +129,15 @@ def test_benchmark_task_runs_and_grades_through_the_sandbox(tmp_path: Path, imag
     assert tests.text.startswith("exit code: 0"), tests.text
     assert nightly.text.startswith("exit code: 0"), nightly.text
     assert grade(task, repo).passed  # grading happens on the host, after the container
+
+
+@pytest.mark.parametrize("task_id", ["progpy-ema-model", "progpy-uav-battery-eod"])
+def test_progpy_tasks_run_in_the_sandbox(tmp_path: Path, image: str, task_id: str):
+    """ProgPy (and the scipy/pandas/matplotlib it imports) must work in the image:
+    read-only root, HOME on /tmp, no network."""
+    task = load_task(TASKS_DIR / task_id)
+    repo = prepare_workspace(task, tmp_path)
+    shutil.copytree(task.solution_dir, repo, dirs_exist_ok=True)
+    with DockerSandbox(repo, image=image) as sandbox:
+        tests = execute_tool("run_tests", {}, repo, sandbox=sandbox)
+    assert tests.text.startswith("exit code: 0"), tests.text

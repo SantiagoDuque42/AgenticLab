@@ -1,0 +1,12 @@
+prompt: |
+  Reliability engineering has approved the health model for the aileron
+  electromechanical actuator (EMA): spec EMA-07, docs/specs/ema-aileron.md.
+  Implement it as a ProgPy model in this repo, register it with its duty cycles so
+  the fleet tooling can run it (`python -m ema_health.simulate ema --cycle
+  aileron-endurance`), and add tests for it. Follow the repo's conventions in
+  README.md; the hydraulic filter model is an existing example. ProgPy (`progpy`)
+  is installed but there is no network: read its installed source if you need the
+  API. Run the tests before you finish.
+max_steps: 40
+timeout_s: 1200
+tags: [progpy, feature, spec-to-code, multi-file]

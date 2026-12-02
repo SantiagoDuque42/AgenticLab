@@ -1,0 +1,132 @@
+[
+ {
+  "phase": "preflight",
+  "duration_s": 30,
+  "current_a": 0.2
+ },
+ {
+  "phase": "takeoff",
+  "duration_s": 60,
+  "current_a": 3.58
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 321,
+  "current_a": 2.28
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 367,
+  "current_a": 3.99
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 354,
+  "current_a": 2.24
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 526,
+  "current_a": 1.8
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 363,
+  "current_a": 1.98
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 471,
+  "current_a": 1.81
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 301,
+  "current_a": 2.54
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 348,
+  "current_a": 1.87
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 282,
+  "current_a": 1.99
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 170,
+  "current_a": 2.33
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 596,
+  "current_a": 2.78
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 357,
+  "current_a": 3.45
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 394,
+  "current_a": 3.58
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 530,
+  "current_a": 1.81
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 310,
+  "current_a": 2.33
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 207,
+  "current_a": 3.85
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 417,
+  "current_a": 2.29
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 193,
+  "current_a": 2.92
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 591,
+  "current_a": 2.55
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 455,
+  "current_a": 2.59
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 599,
+  "current_a": 2.38
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 122,
+  "current_a": 2.58
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 500,
+  "current_a": 2.38
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 440,
+  "current_a": 2.72
+ }
+]
