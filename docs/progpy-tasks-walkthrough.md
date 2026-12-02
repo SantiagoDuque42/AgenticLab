@@ -241,3 +241,33 @@ for an agent to discover and write in its notes.
   prediction interval, graded by coverage.
 - Use the new tasks in the A/B experiment: they are long enough (40 to 50 steps)
   for context management settings to matter.
+
+## 7. Follow-up: a harder battery task (`progpy-uav-battery-fleet-eod`)
+
+After the first runs, Haiku passed `progpy-uav-battery-eod` 4/4 with a lower
+error than my reference, so it stopped telling models apart. The hard variant
+keeps the physics and changes the information problem.
+
+**What changes.** Live snapshots end 60 to 180 s after power-on (preflight,
+takeoff, a little cruise), which is when operators decide whether to fly the
+full mission. Each pack has two earlier flights in a fleet database
+(`data/packs/<pack>/`, loaded with `batt.data.load_pack_history`), each flown to
+end of discharge. Packs age slightly between flights (capacity -0.4 %,
+resistance +1 % per flight).
+
+**Why that is harder.** Two minutes of voltage can't separate "worn pack" from
+"high resistance" from "not fully charged": the easy task's fit gets 0/12 hidden
+flights within 60 s. The agent has to notice that the history is where the
+ageing information is, fit ageing on full discharges, carry it forward, and fit
+only the launch charge on the live snapshot. That is the reference (12/12). The
+prompt doesn't say this. The README only lists the fleet database among the data.
+
+**Grading: count within 60 s, not the mean.** With a low launch charge, a climb
+phase can pull the voltage under 3.0 V briefly, long before the pack is empty, so
+the true end of discharge jumps by ~500 s across a 1 % change in charge. One such
+flight would dominate a mean. The bar is 10 of 12 within 60 s.
+
+**Speed.** ProgPy's `simulate_to` builds containers every step, and fitting a
+2000 s history flight took 20 to 70 s. The reference copies BatteryCircuit's
+voltage equations into a plain-float loop (identical to 1e-15, ~30x faster) and
+caches each pack's ageing. Two of Haiku's easy-task runs had found the same trick.

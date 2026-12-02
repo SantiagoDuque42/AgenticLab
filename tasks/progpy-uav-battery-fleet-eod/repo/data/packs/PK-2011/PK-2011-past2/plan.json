@@ -1,0 +1,137 @@
+[
+ {
+  "phase": "preflight",
+  "duration_s": 30,
+  "current_a": 0.2
+ },
+ {
+  "phase": "takeoff",
+  "duration_s": 60,
+  "current_a": 3.77
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 564,
+  "current_a": 1.85
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 529,
+  "current_a": 2.58
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 195,
+  "current_a": 1.84
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 386,
+  "current_a": 2.07
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 249,
+  "current_a": 4.0
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 586,
+  "current_a": 3.88
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 194,
+  "current_a": 2.64
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 312,
+  "current_a": 2.83
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 374,
+  "current_a": 3.24
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 220,
+  "current_a": 2.39
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 509,
+  "current_a": 2.86
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 214,
+  "current_a": 2.8
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 509,
+  "current_a": 2.48
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 369,
+  "current_a": 2.89
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 450,
+  "current_a": 3.89
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 309,
+  "current_a": 3.28
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 130,
+  "current_a": 2.68
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 469,
+  "current_a": 2.76
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 473,
+  "current_a": 2.25
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 123,
+  "current_a": 3.05
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 285,
+  "current_a": 3.5
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 264,
+  "current_a": 1.92
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 327,
+  "current_a": 2.89
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 429,
+  "current_a": 2.07
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 516,
+  "current_a": 2.39
+ }
+]

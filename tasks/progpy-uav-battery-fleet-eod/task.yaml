@@ -1,0 +1,15 @@
+prompt: |
+  Operators decide whether to continue a UAV's full mission one to three minutes
+  after takeoff, so that is when the ground station's end-of-discharge (EOD)
+  prediction matters most, and right now it is useless then: on landed flights,
+  `python -m batt.evaluate` (snapshots taken 1 to 3 minutes in) shows a mean
+  absolute error of about 660 s, always too optimistic. Make `predict_eod`
+  accurate at that point of a flight. We will judge it on live flights: at least
+  10 of 12 predictions must be within 60 s of the actual EOD, and each prediction
+  must take under 10 s on a laptop. Read README.md and docs/ first. Keep
+  `predict_eod`'s signature and the data formats. ProgPy, numpy and scipy are
+  installed; there is no network. Keep a short note of what you tried and what it
+  scored, and run the tests before you finish.
+max_steps: 60
+timeout_s: 1800
+tags: [progpy, mlops, experiment-loop, metric-target, system-identification, hard]

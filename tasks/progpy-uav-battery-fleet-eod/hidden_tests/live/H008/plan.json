@@ -1,0 +1,142 @@
+[
+ {
+  "phase": "preflight",
+  "duration_s": 30,
+  "current_a": 0.2
+ },
+ {
+  "phase": "takeoff",
+  "duration_s": 60,
+  "current_a": 3.63
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 276,
+  "current_a": 1.83
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 181,
+  "current_a": 2.96
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 515,
+  "current_a": 1.9
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 477,
+  "current_a": 2.02
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 489,
+  "current_a": 2.63
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 193,
+  "current_a": 1.9
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 338,
+  "current_a": 2.84
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 597,
+  "current_a": 2.59
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 194,
+  "current_a": 2.23
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 232,
+  "current_a": 2.19
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 254,
+  "current_a": 1.85
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 519,
+  "current_a": 2.33
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 595,
+  "current_a": 2.12
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 178,
+  "current_a": 2.63
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 230,
+  "current_a": 1.89
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 333,
+  "current_a": 3.47
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 356,
+  "current_a": 2.47
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 299,
+  "current_a": 1.88
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 420,
+  "current_a": 2.4
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 433,
+  "current_a": 2.37
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 390,
+  "current_a": 1.85
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 170,
+  "current_a": 3.74
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 310,
+  "current_a": 2.03
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 271,
+  "current_a": 2.94
+ },
+ {
+  "phase": "cruise",
+  "duration_s": 578,
+  "current_a": 1.99
+ },
+ {
+  "phase": "loiter-climb",
+  "duration_s": 432,
+  "current_a": 3.36
+ }
+]
