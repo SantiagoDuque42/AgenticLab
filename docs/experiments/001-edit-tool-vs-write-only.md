@@ -1,8 +1,8 @@
 # Experiment 001: does a targeted edit tool beat whole-file writes?
 
-Status: **designed, not yet run.** Sections marked _(fill in)_ are written after the
-runs. Everything above "Results" was fixed before any run, on purpose (see
-"Why write the plan first").
+Status: **run on 2026-12-02.** Everything above "Results" was written before any
+run, on purpose (see "Why write the plan first"), and is left as it was, including
+the cost estimate that turned out to be 6x too high.
 
 ## Question
 
@@ -100,36 +100,91 @@ fills in the sections below. To look into a surprising run:
 - **Practical size.** A clear difference of a few hundred tokens per run is real but
   worth a fraction of a cent; say so instead of declaring a winner.
 
-## Results _(fill in)_
+## Results
 
-Eval ids: arm A `...`, arm B `...`, commit `...`, total spend `$...`.
+Eval ids: arm A `20261202T080400Z-edit-tool` (config `17cc8bdd7e`), arm B
+`20261202T080849Z-write-only` (config `7fc98dbfd6`). Both on commit `f4f6c454dc`
+with a clean tree. Total spend **$0.048** for 30 runs ($0.024 + $0.023), not the
+$0.30 estimated: about $0.0016 per run.
 
-| | edit-tool | write-only | change | 95% CI | verdict |
+| | edit-tool | write-only | change | 95% CI of change | verdict |
 |---|---|---|---|---|---|
-| pass rate | | | | Wilson: | |
-| pass^3 | | | | | |
-| steps / run | | | | | |
-| output tokens / run | | | | | |
-| cost / run | | | | | |
-| cost / pass | | | | | |
+| pass rate | 12/15 (80%) | 13/15 (87%) | +7 pts | Wilson 55-93% vs 62-96% | overlap: no difference shown |
+| pass^3 | 80% | 80% | 0 | | same |
+| pass@3 | 80% | 100% | +20 pts | | one lucky run (see below) |
+| steps / run | 5.3 | 4.6 | -13% | -1.1 to -0.2 | **clear** |
+| output tokens / run | 1948 | 1946 | 0% | -174 to +166 | may be noise |
+| cost / run | $0.0016 | $0.0016 | -4% | -$0.0002 to +$0.0001 | may be noise |
+| cost / pass | $0.0020 | $0.0018 | -10% | | follows the pass rate |
+| wall time / run | 15.1 s | 15.0 s | -1% | -1.7 to +1.2 s | not used (latency) |
 
-Per task:
+Per task (passes, mean steps):
 
 | task | edit-tool | write-only |
 |---|---|---|
-| add-parse-duration | | |
-| cmapss-debug-failed-run | | |
-| fix-discount-multi-file | | |
-| fix-off-by-one | | |
-| rename-config-key | | |
+| add-parse-duration | 3/3, 5.0 | 3/3, 4.3 |
+| cmapss-debug-failed-run | 3/3, 8.3 | 3/3, 7.0 |
+| fix-discount-multi-file | 3/3, 4.0 | 3/3, 4.0 |
+| fix-off-by-one | 3/3, 3.0 | 3/3, 3.0 |
+| rename-config-key | 0/3, 6.0 | 1/3, 4.7 |
 
-Tool usage: `edit_file` calls __, failed __ (__%); mean argument size
-`edit_file` __ chars vs `write_file` __ chars.
+`cmapss-debug-failed-run` reached the same validation RMSE (24.95) and held-out
+test RMSE (22.55) in all six runs.
 
-## Discussion _(fill in)_
+Tool usage: _pending_ (`miniagent tool-usage` reads the transcripts, which stay on
+SD's machine; the results database alone doesn't have them).
 
-What the hypotheses predicted against what happened. Which differences are clear
-and which may be noise. What the failures had in common (from `trace`).
+## Discussion
+
+**H1 (write-only uses more output tokens): not supported.** 1948 vs 1946 tokens
+per run, an interval of about ±170 tokens around zero. On these tasks the files
+are short (20 to 80 lines), so a whole-file write costs a few hundred tokens at
+most, and most of a run's output is probably the model's own text: reasoning between calls
+and a final summary of several paragraphs. The editing tool is a small share of
+the output either way. H1 was a claim about large files; this suite can't test it.
+
+**H2 (same pass rate): consistent with the data.** 80% vs 87%, and the whole gap
+is one run of one task (`rename-config-key`, 0/3 vs 1/3). Four of five tasks are
+at the ceiling in both arms. The pass@3 jump from 80% to 100% is the same single
+run seen through a different lens: pass@k is very sensitive to one lucky run when
+k is small, which is why pass^k is the one to trust for unattended use.
+
+**H3 (edit_file costs extra steps): supported, weakly.** Write-only took 13% fewer
+steps (5.3 vs 4.6), and the interval excludes zero. The gap comes from three tasks
+(`add-parse-duration`, `cmapss-debug-failed-run`, `rename-config-key`), about one
+step each; on the two simplest tasks the arms are identical. The likely mechanism
+is a failed `edit_file` (old_str not found or not unique) followed by a re-read and
+a retry, but that needs the `tool-usage` numbers to confirm. Two cautions: steps
+was a secondary metric and four metrics were compared, so one "clear" result at
+95% is roughly what chance alone produces now and then; and a bootstrap with only
+3 runs per task tends to make intervals too narrow. Treat it as a lead, not a
+finding. Fewer steps did *not* turn into lower cost, because each step is cheap
+and mostly cached input.
+
+**The real finding is `rename-config-key`, and it's about the task, not the tool.**
+It failed 5 of 6 runs, in both arms, always as `tests_red`: the agent said "the
+test suite passes" and the hidden tests disagreed. The run summaries (stored in
+`results.db`) show why. Every run got the hard part right: `load_config` maps the
+legacy `timeout` key, and `timeout_s` wins when both are given. What failed was
+*how far the rename went*:
+
+| run | `Client` attribute | CLI output label | result |
+|---|---|---|---|
+| edit r0, r1, r2 | renamed to `timeout_s` | `timeout=` -> `timeout_s=` | FAIL |
+| write r0, r2 | renamed to `timeout_s` | `timeout=` -> `timeout_s=` | FAIL |
+| write r1 | kept `timeout` | kept `timeout=` | PASS |
+
+The hidden tests check `Client().timeout == 30` and
+`show_settings() == "timeout=30 retries=2"`: the *public interface* must not
+change. The prompt says "Make all code use `timeout_s`", which reasonably reads as
+renaming those too, and the agent even flagged the label change as a possible
+breaking change in its summary. So the task partly measures whether the agent
+guesses the unstated rule "internal rename only", which is noise for any
+experiment that uses it. Options: state the rule in the prompt ("keep the
+`Client.timeout` attribute and the CLI output unchanged"), or keep it as a
+deliberate test of minimal changes, and say so in the task. Either way, the
+visible test suite (one test) never exercised the interface, so the agent had
+nothing to catch the mistake with.
 
 ## Threats to validity
 
@@ -144,9 +199,22 @@ and which may be noise. What the failures had in common (from `trace`).
 - **Prompt wording.** Arm B's prompt sentence is new wording, not tuned. A
   different phrasing could change B's behaviour.
 
-## Conclusion _(fill in)_
+## Conclusion
 
-One paragraph: what to keep as the default, and what to test next.
+On small tasks with Haiku, the targeted edit tool buys nothing measurable: same
+pass rate, same output tokens, same cost, and possibly a step more per run. Keep
+`edit_file` in the default tool set anyway: its expected payoff is on large files,
+which this suite doesn't have, and removing it on this evidence would be reading
+too much into a null result. Two follow-ups, both cheap now that a run costs about
+$0.002:
+
+1. **Edit vs write on large files** (H1 where it should show): the same two arms
+   on tasks whose files are a few hundred lines, 5 repeats each.
+2. **Fix or document `rename-config-key`** (see Discussion), then rerun the smoke
+   baseline, since it's the only smoke task that isn't at the ceiling.
+
+The estimate was 6x too high because it came from earlier runs on longer tasks;
+`miniagent eval` will now estimate from these runs, since it prices from history.
 
 ---
 

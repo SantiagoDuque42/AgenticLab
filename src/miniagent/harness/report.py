@@ -156,6 +156,11 @@ class MetricDelta:
         return self.cand_mean - self.base_mean
 
     @property
+    def relative(self) -> float | None:
+        """The change as a share of the base mean (-0.13 = 13% lower). None at 0."""
+        return self.delta / self.base_mean if self.base_mean else None
+
+    @property
     def clear(self) -> bool:
         """The interval excludes zero: a change this size is unlikely to be luck."""
         lo, hi = self.interval
